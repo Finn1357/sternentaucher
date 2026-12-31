@@ -50,13 +50,12 @@ const K={
    ok:v=>v[1]===o&&(('+·'.includes(o))?v[3]===f.a&&calc(v[0],o,v[2])===f.a&&[f.b,f.c].includes(v[0]):v[0]===f.c&&calc(v[0],o,v[2])===v[3]&&[f.a,f.b].includes(v[2])),sol:`${f.c} ${o} ${f.b} = ${f.a}`,hint:`Aus ${f.op} wird ${o}. Fang mit ${'+·'.includes(o)?'dem Ergebnis '+f.c:'der größten Zahl '+f.c} an.`}},
  think:fn=>()=>{const f=fn(),w={'+':`zähle ${f.b} dazu`,'−':`ziehe ${f.b} ab`,'·':`nehme sie mal ${f.b}`,':':`teile sie durch ${f.b}`}[f.op];return{type:'pad',q:`Ich denke mir eine Zahl und ${w}. Heraus kommt ${f.c}. Welche Zahl war es?`,big:`? ${f.op} ${f.b} = ${f.c}`,ans:f.a,sol:full(f),hint:`Rechne rückwärts: ${f.c} ${INV[f.op]} ${f.b}.`}},
  tf:fn=>()=>{const f=fn(),t=Math.random()<.5,x=t?f.c:near(f.c,1)[0];return{type:'choice',one:1,q:'Stimmt das?',big:`${str(f)} = ${x}`,ans:t?'Stimmt':'Falsch',opts:['Stimmt','Falsch'],sol:full(f),hint:hint(f)}},
- pairs:fn=>()=>{const l=[];let i=0;while(l.length<4&&i++<200){const f=fn();if(!l.some(x=>x.c==f.c||str(x)==str(f)))l.push(f)}return{type:'pairs',q:'Finde die Paare: Aufgabe und Ergebnis.',pairs:l.map(f=>[str(f),String(f.c)]),sol:'',hint:''}},
+ pairs:fn=>()=>{const l=[];let i=0;while(l.length<4&&i++<200){const f=fn();if(!l.some(x=>x.c==f.c||str(x)==str(f)))l.push(f)}return{type:'pairs',q:'Welche Aufgabe gehört zu welchem Ergebnis?',pairs:l.map(f=>[str(f),String(f.c)]),sol:'',hint:''}},
  story:fn=>()=>{let f;do f=fn();while(f.c<2||f.b<2);const[s,u]=pick(ST[f.op]);return{type:'pad',q:s.replace(/\bA\b/,f.a).replace(/\bB\b/,f.b).replace(/\bN\b/,()=>S.pet),big:'?',ans:f.c,unit:u,sol:`${full(f)} ${u}`,hint:`Diese Rechnung passt: ${str(f)}.`}},
  cmp:fn=>()=>{const f=fn(),y=pick([f.c,f.c+r(1,3),Math.max(0,f.c-r(1,3))]),s=f.c<y?'<':f.c>y?'>':'=';return{type:'tiles',q:'Größer, kleiner oder gleich? Das offene Maul frisst die größere Zahl.',rows:[[f.a,f.op,f.b,{s},y]],tiles:['<','=','>'],sol:`${str(f)} ${s} ${y}`,hint:`Rechne zuerst ${str(f)}.`}}
 };
 // Eigene Aufgabenarten
 const G={
- frame(){const a=r(2,9);return{type:'choice',q:'Wie viele fehlen noch bis 10?',pic:frame(a),big:`${a} + ? = 10`,ans:10-a,opts:shuf([10-a,...near(10-a)]),sol:`${a} + ${10-a} = 10`,hint:'Zähle die leeren Felder.'}},
  sum(lo,hi){return()=>{const t=r(lo,hi),ok=new Set;while(ok.size<3){const a=r(1,t-1);ok.add(`${a} + ${t-a}`)}const no=new Set;while(no.size<3){const a=r(1,t-1),x=t-a+pick([-1,1,2]);if(x>0)no.add(`${a} + ${x}`)}
   return{type:'multi',q:`Tippe alle Blasen an, die ${t} ergeben.`,big:String(t),items:shuf([...[...ok].map(t=>[t,true]),...[...no].map(t=>[t,false])]),sol:[...ok].join(' und '),hint:'Es sind genau 3 Blasen.'}}},
  half(){const a=r(2,10)*2;return{type:'pad',q:`Was ist die Hälfte von ${a}?`,big:`Hälfte von ${a}`,ans:a/2,sol:`${a/2} + ${a/2} = ${a}`,hint:'Welche Zahl plus sich selbst ergibt '+a+'?'}},
@@ -71,7 +70,7 @@ const G={
  even(){const o=Math.random()<.5,s=new Set;let i=0;while(s.size<7||![...s].some(n=>n%2==o)||![...s].some(n=>n%2!=o)){s.add(r(1,50));if(s.size>9){s.clear()}}const l=[...s].slice(0,9);return{type:'multi',q:`Tippe alle ${o?'ungeraden':'geraden'} Zahlen an.`,items:l.map(n=>[String(n),n%2==o]),sol:l.filter(n=>n%2==o).join(', '),hint:'Schau nur auf die letzte Ziffer. 0, 2, 4, 6 und 8 sind gerade.'}},
  row(s){return()=>{const k=pick(s),ok=shuf([1,2,3,4,5,6,7,8,9,10]).slice(0,4).map(x=>x*k),no=new Set;while(no.size<3){const x=r(2,k*10);if(x%k)no.add(x)}return{type:'multi',q:`Tippe alle Zahlen aus der ${k}er-Reihe an.`,items:shuf([...ok.map(x=>[String(x),true]),...[...no].map(x=>[String(x),false])]),sol:ok.sort((a,b)=>a-b).join(', '),hint:`Zähle in ${k}er-Schritten: ${k}, ${2*k}, ${3*k} …`}}},
  seq(ds){return()=>{const d=pick(ds),dn=Math.random()<.3,st=ds.length>3||d>9?r(0,Math.floor((100-d*5)/d))*d+(d==10?r(0,9):0):d*r(0,4),l=[0,1,2,3,4,5].map(i=>st+i*d).filter(n=>n<=100).slice(0,5);if(dn)l.reverse();const g=pick([[2,4],[1,3],[3,4]]),v=g.map(i=>l[i]);return{type:'tiles',cls:'long',q:'Wie geht die Reihe weiter?',rows:[l.map((n,i)=>g.includes(i)?{s:n}:n)],tiles:shuf([...new Set([...v,v[0]+1,Math.abs(v[1]-1)])]),sol:l.join(', '),hint:`Von Zahl zu Zahl sind es immer ${dn?'minus':'plus'} ${d}.`}}},
- arr(s){return()=>{const b=pick(s),a=r(2,Math.min(6,10)),ok=`${a} · ${b}`,o=new Set([ok]);while(o.size<4){const x=r(1,7),y=pick([b,b+1,Math.max(1,b-1)]);if(x*y!=a*b)o.add(`${x} · ${y}`)}return{type:'choice',q:'Welche Malaufgabe passt zum Bild?',pic:dots(a,b),ans:ok,opts:shuf([...o]),sol:`${a} Reihen mit je ${b}: ${ok} = ${a*b}`,hint:'Zähle erst die Reihen. Dann zähle, wie viele in einer Reihe sind.'}}},
+ arr(s){return()=>{const b=pick(s),a=r(2,6),ok=`${a} · ${b}`,o=new Set([ok]);while(o.size<4){const x=r(1,7),y=pick([b,b+1,Math.max(1,b-1)]);if(x*y!=a*b)o.add(`${x} · ${y}`)}return{type:'choice',q:'Welche Malaufgabe passt zum Bild?',pic:dots(a,b),ans:ok,opts:shuf([...o]),sol:`${a} Reihen mit je ${b}: ${ok} = ${a*b}`,hint:'Zähle erst die Reihen. Dann zähle, wie viele in einer Reihe sind.'}}},
  share(){const k=r(2,4),e=r(2,k==4?4:5);return{type:'share',q:`Verteile ${k*e} Kekse gerecht auf ${k} Teller.`,n:k*e,k,sol:`${k*e} : ${k} = ${e}`,hint:'Leg reihum immer einen Keks auf jeden Teller. Alle Teller sollen gleich voll sein.'}},
  set(st){return()=>{let h=r(1,12),m=pick(st);return{type:'clock',q:`Stell die Uhr auf ${uhr(h,m)}.`,big:uhr(h,m),h,m,step:Math.min(15,st.length>4?5:st.length>2?15:30),sol:`${h}:${String(m).padStart(2,'0')} Uhr`,hint:m==30?`Halb ${h%12+1} heißt: Der große Zeiger steht auf der 6. Der kleine steht zwischen ${h} und ${h%12+1}.`:m==0?'Der große Zeiger steht auf der 12.':`Der große Zeiger steht auf der ${m/5}.`}}},
  read(st){return()=>{const h=r(1,12),m=pick(st),t=(h,m)=>`${h}:${String(m).padStart(2,'0')}`,o=new Set([t(h,m)]);while(o.size<4)o.add(t(pick([h,h%12+1,(h+10)%12+1,r(1,12)]),pick(st.length>1?st:[0,30])));return{type:'choice',q:'Wie spät ist es?',pic:clock(h*60+m,190),ans:t(h,m),opts:shuf([...o]),sol:`Es ist ${uhr(h,m)}`,hint:'Der kleine Zeiger zeigt die Stunde. Der große Zeiger zeigt die Minuten.'}}},
@@ -84,51 +83,100 @@ const G={
 };
 const uhr=(h,m)=>m==0?`${h} Uhr`:m==15?`Viertel nach ${h}`:m==30?`halb ${h%12+1}`:m==45?`Viertel vor ${h%12+1}`:m<30?`${m} nach ${h}`:`${60-m} vor ${h%12+1}`;
 // Bilder zu Aufgaben
-const frame=n=>`<svg width="300" height="124" viewBox="0 0 300 124" role="img" aria-label="Zehnerfeld mit ${n} Kugeln">${Array.from({length:10},(_,i)=>{const x=5+i%5*58,y=5+(i>4)*58;return`<rect x="${x}" y="${y}" width="54" height="54" rx="12" fill="#fff"/>`+(i<n?`<circle cx="${x+27}" cy="${y+27}" r="19" fill="#e5402f"/><circle cx="${x+20}" cy="${y+20}" r="5" fill="#ffb3a8"/>`:'')}).join('')}</svg>`;
-const blocks=n=>{const z=Math.floor(n/10),e=n%10,w=z*24+30+66;return`<svg width="${w*1.15}" height="176" viewBox="0 0 ${w} 153" role="img" aria-label="Stangen und Würfel">${Array.from({length:z},(_,i)=>Array.from({length:10},(_,j)=>`<rect x="${i*24+2}" y="${j*15+2}" width="18" height="14" rx="3" fill="#0d7f94"/>`).join('')).join('')}${Array.from({length:e},(_,i)=>`<rect x="${z*24+24+i%3*22}" y="${134-Math.floor(i/3)*22}" width="18" height="18" rx="4" fill="#e5402f"/>`).join('')}</svg>`};
-const dots=(a,b)=>`<svg width="${b*34+8}" height="${a*34+8}" viewBox="0 0 ${b*34+8} ${a*34+8}" role="img" aria-label="Punkte in Reihen">${Array.from({length:a*b},(_,i)=>`<circle cx="${21+i%b*34}" cy="${21+Math.floor(i/b)*34}" r="13" fill="#e5402f"/><circle cx="${17+i%b*34}" cy="${17+Math.floor(i/b)*34}" r="4" fill="#ffb3a8"/>`).join('')}</svg>`;
-const clock=(t,w=290)=>{const m=t%60,A=(d,q)=>`${(120+q*Math.sin(d*Math.PI/180)).toFixed(1)} ${(120-q*Math.cos(d*Math.PI/180)).toFixed(1)}`;return`<svg class="clock" width="${w}" viewBox="0 0 240 240" role="img" aria-label="Uhr"><circle cx="120" cy="120" r="116" fill="#0d7f94"/><circle cx="120" cy="120" r="102" fill="#fff"/>${Array.from({length:60},(_,i)=>`<path d="M${A(i*6,99)}L${A(i*6,i%5?94:89)}" stroke="#12324a" stroke-width="${i%5?1.5:4}"/>`).join('')}${Array.from({length:12},(_,i)=>{const[x,y]=A((i+1)*30,74).split(' ');return`<text x="${x}" y="${+y+9}" text-anchor="middle" font-family="Grandstander,sans-serif" font-weight="800" font-size="23" fill="#12324a">${i+1}</text>`}).join('')}<path d="M120 120L${A(t*.5,52)}" stroke="#e5402f" stroke-width="13" stroke-linecap="round"/><path d="M120 120L${A(m*6,86)}" stroke="#12324a" stroke-width="8" stroke-linecap="round"/><circle cx="120" cy="120" r="10" fill="#ffcb30"/></svg>`};
-const coin=(v,eu,tag='button')=>{const c=eu?(v<3?'e'+v:'n'):v<10?'c':'g';return`<${tag} class="coin ${c}" data-v="${v}" style="display:inline-grid;place-items:center;${c=='n'?'background:'+({5:'#c3ccc6',10:'#f2a48f',20:'#8fb9ea'})[v]:''}">${v} ${eu?'€':'ct'}</${tag}>`};
+const NS=(w,h,s,l)=>`<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${l}">${s}</svg>`;
+const orb=(x,y,q,k=0,i=0)=>`<g class="orb" style="--i:${i}"><circle cx="${x}" cy="${y}" r="${q}" fill="${['#ffcf5c','#7fdccb','#ff9fb0'][k]}"/><circle cx="${x-q*.3}" cy="${y-q*.34}" r="${q*.3}" fill="#fff" opacity=".7"/></g>`;
+const blocks=n=>{const z=Math.floor(n/10),e=n%10,w=z*30+100;return NS(w,216,Array.from({length:z},(_,i)=>`<g class="orb" style="--i:${i}">${Array.from({length:10},(_,j)=>`<rect x="${i*30+2}" y="${j*21+3}" width="23" height="19" rx="5" fill="#7fdccb"/>`).join('')}</g>`).join('')+Array.from({length:e},(_,i)=>`<rect class="orb" style="--i:${z+i}" x="${z*30+20+i%3*27}" y="${187-Math.floor(i/3)*27}" width="23" height="23" rx="6" fill="#ffcf5c"/>`).join(''),'Stangen und Würfel')};
+// a Reihen mit je b Punkten; ab Reihe "cut" in zweiter Farbe
+const dots=(a,b,cut=99)=>{const q=a>6||b>8?34:42;return NS(b*q+10,a*q+10+(cut<a?14:0),Array.from({length:a*b},(_,i)=>{const R=Math.floor(i/b);return orb(q/2+5+i%b*q,q/2+5+R*q+(R>=cut?14:0),q*.36,R>=cut?1:0,R*3+i%b)}).join(''),`${a} Reihen mit je ${b} Punkten`)};
+const clock=(t,w=290)=>{const m=t%60,A=(d,q)=>`${(120+q*Math.sin(d*Math.PI/180)).toFixed(1)} ${(120-q*Math.cos(d*Math.PI/180)).toFixed(1)}`;return`<svg class="clock" width="${w}" viewBox="0 0 240 240" role="img" aria-label="Uhr"><circle cx="120" cy="120" r="117" fill="#c8953c"/><circle cx="120" cy="120" r="111" fill="#ffdf94"/><circle cx="120" cy="120" r="103" fill="#fffaf0"/>${Array.from({length:60},(_,i)=>`<path d="M${A(i*6,99)}L${A(i*6,i%5?95:90)}" stroke="#1d2348" stroke-width="${i%5?1.2:3.500}" stroke-linecap="round"/>`).join('')}${Array.from({length:12},(_,i)=>{const[x,y]=A((i+1)*30,74).split(' ');return`<text x="${x}" y="${+y+8}" text-anchor="middle" font-family="Lexend,sans-serif" font-weight="600" font-size="22" fill="#1d2348">${i+1}</text>`}).join('')}<path d="M120 120L${A(t*.5,50)}" stroke="#d8432f" stroke-width="11" stroke-linecap="round"/><path d="M120 120L${A(m*6,84)}" stroke="#1d2348" stroke-width="6.500" stroke-linecap="round"/><circle cx="120" cy="120" r="8" fill="#c8953c"/></svg>`};
+const coin=(v,eu,tag='button')=>{const c=eu?(v<3?'e'+v:'n'):v<10?'c':'g';return`<${tag} class="coin ${c}" data-v="${v}" style="${c=='n'?'--n:'+({5:'#a9b8ae',10:'#e89a86',20:'#7faadd'})[v]:''}"><b>${v}</b><small>${eu?'€':'ct'}</small></${tag}>`};
+const sym=k=>({s:NS(54,54,star(27,29,20,'#ffcf5c'),'Stern'),m:NS(54,54,'<path d="M36 6A23 23 0 1 0 49 37 19 19 0 0 1 36 6Z" fill="#c9d4ff"/>','Mond'),p:NS(54,54,'<circle cx="27" cy="27" r="19" fill="#ff9fb0"/><path d="M6 34Q27 44 48 20" stroke="#ffe0b8" stroke-width="5" fill="none"/>','Planet')})[k];
 
-const L=(id,n,i,sk,...g)=>({id,n,i,sk,g});
-const T=(id,...g)=>L(id,'Schatztruhe','T','mix',...g);
-const f20=any(F.add20,F.sub20),fE=any(F.addE,F.subE),fC=any(F.addC,F.subC),s25=[2,5,10],s34=[3,4],s69=[6,7,8,9],mA=F.mul([2,3,4,5,6,7,8,9,10]),dA=F.div([2,3,4,5,6,7,8,9,10]);
+// Mal und Geteilt zum Anfassen
+Object.assign(G,{
+ info:(h,p,pic)=>Object.assign(()=>({type:'info',q:h,text:p,pic:pic(),sol:''}),{info:1}),
+ groups(s){return()=>{const b=pick(s),a=r(3,4);return{type:'groups',q:`Öffne alle ${a} Muscheln. Wie viele Perlen sind es zusammen?`,a,b,ans:a*b,big:`${a} · ${b} = ?`,sol:`${Array(a).fill(b).join(' + ')} = ${a} · ${b} = ${a*b}`,hint:`In jeder Muschel liegen ${b} Perlen. Rechne ${Array(a).fill(b).join(' + ')}.`}}},
+ field(s){return()=>{let b=pick(s),a=r(2,6);if(a==b)a=a>2?a-1:3;return{type:'field',q:`Zieh das Feld auf: ${a} Reihen mit je ${b}.`,big:`${a} · ${b}`,a,b,sol:`${a} · ${b} = ${a*b}`,hint:`Du brauchst ${a} Reihen nach unten und ${b} Punkte in jeder Reihe.`}}},
+ fieldN(){const[n,a,b]=pick([[12,3,4],[18,3,6],[20,4,5],[24,4,6],[30,5,6],[16,4,4],[36,6,6],[40,5,8]]);return{type:'field',n,a,b,q:`Baue ein Feld aus genau ${n} Punkten. Eine einzelne Reihe zählt nicht.`,big:String(n),sol:`Zum Beispiel ${a} · ${b} = ${n}`,hint:`Probier es mit ${a} Reihen. Wie viele Punkte müssen dann in jede?`}},
+ hops(s){return()=>{const step=pick(s),n=r(3,step>5?5:7);return{type:'hops',q:`Spring in ${step}er-Schritten bis zur ${n*step}. Wie viele Sprünge sind es?`,step,c:n*step,n,sol:`${n} Sprünge: ${n*step} : ${step} = ${n}, denn ${n} · ${step} = ${n*step}`,hint:`Jeder Sprung ist ${step} weit. Du musst genau auf der ${n*step} landen.`}}},
+ size(s){return()=>{const step=pick(s),n=r(3,5);return{type:'hops',pickStep:shuf([step,...shuf([2,3,4,5,6,7,8].filter(x=>x!=step)).slice(0,3)]).sort((a,b)=>a-b),q:`Mit genau ${n} gleich großen Sprüngen zur ${n*step}. Wie weit ist ein Sprung?`,step,c:n*step,n,sol:`${n*step} : ${n} = ${step}, denn ${n} · ${step} = ${n*step}`,hint:`${n} · ? = ${n*step}`}}},
+ turn(s){return()=>{const b=pick(s);let a=r(2,6);if(a==b)a=b>2?b-1:b+1;const ok=`${b} · ${a}`,o=new Set([ok]);while(o.size<4){const x=r(2,7),y=pick([a,b,a+1]);if(x*y!=a*b)o.add(`${x} · ${y}`)}return{type:'choice',turn:1,q:`Hier siehst du ${a} · ${b}. Tippe auf das Feld, dann dreht es sich. Wie heißt die Tauschaufgabe?`,pic:dots(a,b),ans:ok,opts:shuf([...o]),sol:`${a} · ${b} = ${b} · ${a} = ${a*b}`,hint:'Nach dem Drehen: Zähle erst die Reihen, dann die Punkte in einer Reihe.'}}},
+ split(s){return()=>{const b=pick(s),a=pick([6,7,8,9]),x=5*b,y=(a-5)*b;return{type:'tiles',cls:'long',q:`${a} · ${b} ist schwer? Zerleg es in zwei leichte Aufgaben.`,pic:dots(a,b,5),rows:[['5 · '+b,'=',{s:x}],[`${a-5} · ${b}`,'=',{s:y}],[`${a} · ${b}`,'=',{s:x+y}]],tiles:shuf([x,y,x+y,...near(x+y,2)]),ok:v=>v[0]===x&&v[1]===y&&v[2]===x+y,sol:`${x} + ${y} = ${x+y}, also ${a} · ${b} = ${x+y}`,hint:`Rechne erst 5 · ${b}, dann ${a-5} · ${b}. Zähl beides zusammen.`}}},
+ family(s){return()=>{const b=pick(s);let a=r(3,9);if(a==b)a=a<9?a+1:8;const c=a*b;return{type:'tiles',cls:'long',cols:2,q:'Drei Zahlen, vier Aufgaben. Ergänze die Familie.',rows:[[a,'·',b,'=',{s:c}],[b,'·',{s:a},'=',c],[c,':',{s:b},'=',a],[c,':',a,'=',{s:b}]],tiles:shuf([a,b,b,c,...near(c,1)]),sol:`${a} · ${b} = ${c} und ${c} : ${b} = ${a}`,hint:`In jeder Aufgabe kommen nur ${a}, ${b} und ${c} vor.`}}},
+ rest(){const k=r(2,4),e=r(2,4),q=r(1,k-1),n=k*e+q;return{type:'share',rest:q,q:`Verteile ${n} Kekse gerecht auf ${k} Teller. Was nicht aufgeht, bleibt liegen.`,n,k,sol:`${n} : ${k} = ${e} Rest ${q}`,hint:`Leg reihum einen Keks auf jeden Teller. Reicht es nicht mehr für alle ${k}, ist Schluss.`}},
+ machine(){const k=pick(['·','·','·',':','+','−']),v=k=='·'?r(2,9):k==':'?r(2,5):r(4,19),xs=[];while(xs.length<4){const x=k==':'?r(2,10)*v:k=='−'?r(v+1,60):r(2,10);if(!xs.includes(x))xs.push(x)}const f=x=>calc(x,k,v);return{type:'pad',q:'Die Maschine macht mit jeder Zahl das Gleiche. Finde die Regel.',pic:`<div class="mach">${xs.map((x,i)=>`<b>${x}</b><i></i><b>${i<3?f(x):'?'}</b>`).join('')}</div>`,big:`${xs[3]} wird zu ?`,ans:f(xs[3]),sol:`Die Regel ist ${k} ${v}: ${xs[3]} ${k} ${v} = ${f(xs[3])}`,hint:`Aus ${xs[0]} wird ${f(xs[0])}. Probier ${k=='·'?'Malnehmen':k==':'?'Teilen':k=='+'?'Plus':'Minus'} und prüfe es an der nächsten Zeile.`}},
+ symbols(){const[x,y]=shuf(['s','m','p']),a=r(2,9),n=pick([2,3]);let b;do b=r(2,9);while(b==a);const mul=Math.random()<.5,e=mul?a*b:a+b;return{type:'pad',q:'Gleiche Zeichen sind gleiche Zahlen. Welche Zahl steckt hinter dem letzten Zeichen?',pic:`<div class="sym"><p>${Array(n).fill(sym(x)).join('<b>+</b>')}<b>= ${n*a}</b></p><p>${sym(x)}<b>${mul?'·':'+'}</b>${sym(y)}<b>= ${e}</b></p><p>${sym(y)}<b>= <span class="q" id="q">?</span></b></p></div>`,ans:b,sol:`Das erste Zeichen ist ${a}, das zweite ${b}`,hint:`${n} gleiche Zeichen ergeben ${n*a}. Also ist eins davon ${a}.`}}
+});
+const L=(id,n,sk,...g)=>({id,n,sk,g}),SEQ=(...a)=>Object.assign(L(...a),{seq:1});
+const f20=any(F.add20,F.sub20),fE=any(F.addE,F.subE),fC=any(F.addC,F.subC),s25=[2,5,10],lo=[2,3,4,5],mA=F.mul([2,3,4,5,6,7,8,9]),dA=F.div([2,3,4,5,6,7,8,9]),mL=F.mul(lo),dL=F.div(lo);
 const W=[
-{n:'Tiefsee',t:'Plus und Minus bis 20',c:'#0b5f7c',tint:'#cdf0f1',bg:'linear-gradient(#1fb0bb,#0b6a86 45%,#063b57)',l:[
- L('a1','Freunde der 10','10','plus20',G.frame,K.gap(F.ten),G.sum(10,10),K.choice(F.add10),K.pairs(F.add10),G.line(0,20)),
- L('a2','Plus bis 20','+','plus20',K.choice(F.add20),K.gap(F.add20),K.pairs(F.add20),K.pad(F.add20),K.tf(F.add20),G.sum(11,18)),
- L('a3','Minus bis 20','−','minus20',K.choice(F.sub20),K.pad(F.sub20),K.tf(F.sub20),K.pairs(F.sub20),K.story(F.sub20),K.gap(F.sub20)),
- L('a4','Umkehraufgaben','⇄','umkehr',K.inv(F.add20),K.gap(f20),K.think(f20),K.op(f20),K.inv(F.sub20)),
- L('a5','Doppelt und halb','2x','plus20',K.choice(F.dbl),G.half,K.pairs(F.dbl),K.tf(F.dbl),K.pad(F.dbl)),
- T('a6',G.wall(5),K.inv(f20),K.story(f20),G.sum(12,18),K.cmp(f20),K.pad(f20),K.pairs(f20))]},
-{n:'Muschelstrand',t:'Zahlen bis 100',c:'#ffd98a',tint:'#fff0c4',bg:'linear-gradient(#ffc766,#ffe3a3 55%,#ffd98a)',l:[
- L('b1','Zehner und Einer','Z E','zahlen',G.blocks,G.ze,G.riddle,G.cmpN),
- L('b2','Zahlenstrahl','0–9','zahlen',G.line(0,100),G.nb,G.line(0,20),G.order),
- L('b3','Größer, kleiner','< >','zahlen',G.cmpN,G.order,K.cmp(F.tens),G.nb),
- L('b4','Gerade, ungerade','2 4','zahlen',G.even,G.nb,G.seq([2,5,10]),G.cmpN),
- L('b5','Zahlenreihen','…','zahlen',G.seq([2,3,4,5,10]),G.line(0,100),G.order,G.riddle),
- T('b6',G.riddle,G.order,G.blocks,G.even,G.line(0,100),G.seq([2,3,4,5,10]),G.ze)]},
-{n:'Dschungel',t:'Rechnen bis 100',c:'#1d8a50',tint:'#d9f4cd',bg:'linear-gradient(#9fe08a,#4cbc68 40%,#1d8a50)',l:[
- L('c1','Mit Zehnern','20','rechnen100',K.choice(F.tens),K.pad(F.tensSub),K.gap(F.tens),K.pairs(any(F.tens,F.tensSub)),K.tf(F.tensSub)),
- L('c2','Plus bis 100','+','rechnen100',K.choice(F.addE),K.pad(F.addE),K.gap(F.addE),K.story(F.addE),K.tf(F.addE)),
- L('c3','Über den Zehner','+ +','rechnen100',K.choice(F.addC),K.pad(F.addC),K.pairs(F.addC),K.cmp(F.addC),K.story(F.addC)),
- L('c4','Minus bis 100','−','rechnen100',K.choice(F.subE),K.pad(F.subE),K.choice(F.subC),K.gap(F.subE),K.story(F.subC),K.tf(F.subC)),
- L('c5','Zahlenmauern','⇄','umkehr',G.wall(14),K.inv(fC),K.think(fE),K.op(fC),K.gap(fE)),
- T('c6',G.wall(20),K.inv(fC),K.pad(fC),K.story(fC),G.chain,K.cmp(fE),K.pairs(fC))]},
-{n:'Wolkenland',t:'Mal und Geteilt',c:'#a5dcf7',tint:'#dcf2ff',bg:'linear-gradient(#ffb9a3,#ffdcc4 35%,#a5dcf7)',l:[
- L('d1','Malnehmen','·','mal',G.arr([2,3,4,5]),K.choice(F.mul([2,5])),G.arr([2,3,5,6]),G.row([2,5]),K.story(F.mul([2,3]))),
- L('d2','2er, 5er, 10er','2 5','mal',K.choice(F.mul(s25)),K.pairs(F.mul(s25)),G.row(s25),K.pad(F.mul(s25)),K.gap(F.mul(s25)),G.seq(s25)),
- L('d3','3er und 4er','3 4','mal',K.choice(F.mul(s34)),G.row(s34),G.arr(s34),K.pairs(F.mul(s34)),K.pad(F.mul(s34)),K.tf(F.mul(s34))),
- L('d4','Gerecht teilen',':','geteilt',G.share,K.choice(F.div([2,3,5])),K.story(F.div([2,3,4,5])),K.pairs(F.div([2,3,5,10])),K.pad(F.div([2,5,10]))),
- L('d5','6er bis 9er','6–9','mal',K.choice(F.mul(s69)),K.pairs(F.mul(s69)),G.row(s69),K.pad(F.mul(s69)),K.gap(F.mul(s69))),
- T('d6',K.inv(any(mA,dA)),G.share,K.think(any(F.mul([2,3,4,5]),dA)),K.op(any(mA,dA)),K.pad(mA),K.pairs(dA),K.story(dA))]},
-{n:'Weltall',t:'Uhr, Geld und Knobeln',c:'#5d3a94',tint:'#e8deff',bg:'linear-gradient(#17103d,#332066 50%,#6a429f 85%,#a665ad)',l:[
- L('e1','Volle und halbe','3:30','uhr',G.set([0,30]),G.read([0,30]),G.set([0,30]),G.word),
- L('e2','Viertelstunden','3:15','uhr',G.set([0,15,30,45]),G.read([0,15,30,45]),G.word),
- L('e3','Cent','ct','geld',G.pay(0),G.count(0),G.cmpN,K.story(fE)),
- L('e4','Euro','€','geld',G.pay(1),G.count(1),G.change),
- L('e5','Geschichten','?','sach',K.story(fC),K.story(mA),G.change,K.story(dA),K.think(fC)),
- T('e6',G.set([5,10,15,20,30,40,45,50]),G.pay(1),G.chain,G.wall(20),K.inv(any(mA,fC)),K.story(any(mA,dA,fC)),G.riddle)]}
+{n:'Tiefsee',t:'Plus und Minus bis 100',l:[
+ L('a1','Aufwärmen','plus20',K.choice(f20),K.gap(F.add20),G.sum(11,18),K.pairs(f20),K.pad(F.sub20),K.tf(f20)),
+ L('a2','Zahlen bis 100','zahlen',G.line(0,100),G.order,G.blocks,G.riddle,G.seq([2,3,4,5,10]),G.nb),
+ L('a3','Über den Zehner','rechnen100',K.choice(F.addC),K.pad(F.addC),K.pairs(F.addC),K.cmp(F.addC),K.gap(F.addE),K.story(F.addC)),
+ L('a4','Minus bis 100','rechnen100',K.choice(F.subE),K.pad(F.subC),K.gap(F.subE),K.story(F.subC),K.tf(F.subC),K.pairs(F.subC)),
+ L('a5','Umkehraufgaben','umkehr',K.inv(fC),K.gap(fE),K.think(fE),K.op(fC),K.inv(f20),K.pad(fC)),
+ L('a6','Großer Tauchgang','mix',G.wall(14),K.inv(fC),G.chain,G.symbols,K.story(fC),K.cmp(fC),G.order,K.pairs(fC))]},
+{n:'Küste',t:'Malnehmen entdecken',l:[
+ SEQ('b1','Gleiche Gruppen','mal',G.info('Malnehmen ist schnelles Plus','3 Reihen mit je 4 Punkten: 4 + 4 + 4. Kürzer schreibt man 3 · 4 und sagt „3 mal 4“.',()=>dots(3,4)),G.groups([3,4]),G.groups([3,4,5]),G.arr([2,3,4,5]),G.groups([4,5]),K.choice(F.mul([2,5])),G.arr([3,4,5]),K.story(F.mul([2,3])),K.gap(F.mul([2,5]))),
+ SEQ('b2','Punktefelder','mal',G.field([3,4,5]),G.arr([2,3,4,5]),G.field([4,5,6]),G.fieldN,K.choice(mL),G.field([6,7,8]),G.fieldN,K.pad(mL)),
+ SEQ('b3','Große Sprünge','mal',G.hops([2]),G.seq([2,5,10]),G.hops([5]),G.row([2,5]),G.size([3,4,5]),G.hops([10]),G.seq([3,4]),G.size([2,4,6])),
+ L('b4','2er, 5er, 10er','mal',K.choice(F.mul(s25)),K.pairs(F.mul(s25)),G.row(s25),K.pad(F.mul(s25)),K.gap(F.mul(s25)),G.hops(s25)),
+ SEQ('b5','Tauschaufgaben','mal',G.info('Drehen ändert nichts','3 Reihen mit je 5 sind genauso viele Punkte wie 5 Reihen mit je 3. Nimm immer die Aufgabe, die dir leichter fällt.',()=>dots(3,5)),G.turn([3,4,5]),G.turn([4,5,6]),K.choice(mL),G.turn([5,7,8]),K.pairs(mL),G.fieldN,K.gap(mL),K.tf(mL)),
+ L('b6','Brandung','mix',G.fieldN,K.story(mL),K.pairs(mL),G.row(lo),K.gap(mL),G.size(lo),K.op(any(mL,fE)),K.cmp(mL))]},
+{n:'Dschungel',t:'Teilen entdecken',l:[
+ SEQ('c1','Gerecht verteilen','geteilt',G.info('Teilen heißt gerecht verteilen','12 Punkte auf 3 Reihen verteilt: In jeder Reihe liegen 4. Man schreibt 12 : 3 = 4 und sagt „12 geteilt durch 3“.',()=>dots(3,4)),G.share,G.share,K.story(F.div([2,3])),G.share,K.choice(F.div([2,5])),K.pad(F.div([2,3])),K.pairs(F.div([2,5,10])),K.choice(F.div([3,4]))),
+ SEQ('c2','Wie oft passt es?','geteilt',G.hops([3]),G.hops([4]),K.choice(F.div([2,5])),G.size([3,4,5]),K.pad(F.div([3,4])),G.hops([6]),K.tf(dL),G.size([4,6,7])),
+ SEQ('c3','Mal und Geteilt','umkehr',G.info('Teilen macht Malnehmen rückgängig','4 · 5 = 20. Und zurück: 20 : 5 = 4. Kennst du die Malaufgabe, kennst du auch die Geteiltaufgabe.',()=>dots(4,5)),K.inv(mL),K.choice(dL),K.gap(mL),K.inv(dL),K.think(mL),K.pairs(dL),K.gap(dL),K.pad(dL)),
+ L('c4','Aufgabenfamilien','umkehr',G.family(lo),K.inv(dL),K.op(any(mL,dL)),K.think(any(mL,dL)),G.family([3,4,6])),
+ L('c5','Teilen üben','geteilt',K.choice(F.div([2,3,4,5,10])),K.pad(dL),K.pairs(dL),K.gap(dL),K.story(dL),K.cmp(dL)),
+ L('c6','Lianenbrücke','mix',G.family([4,5,6]),G.size([4,5,6]),K.story(dL),K.op(any(mL,dL,fE)),G.machine,K.think(dL),K.pairs(dL),G.wall(20))]},
+{n:'Wolken',t:'Das ganze Einmaleins',l:[
+ L('d1','3er und 4er','mal',K.choice(F.mul([3,4])),G.row([3,4]),K.pairs(F.mul([3,4])),K.pad(F.mul([3,4])),K.gap(F.mul([3,4])),G.seq([3,4])),
+ SEQ('d2','Clever zerlegen','mal',G.info('Schweres in Leichtes zerlegen','7 · 6 ist schwer. Aber 5 · 6 = 30 ist leicht und 2 · 6 = 12 auch. Zusammen sind das 42.',()=>dots(7,6,5)),G.split([3,4]),G.split([6]),K.pad(F.mul([3,4,6])),G.split([7]),K.choice(F.mul([6])),G.split([8]),K.pad(F.mul([6,7])),K.gap(F.mul([4,6]))),
+ L('d3','6er und 7er','mal',K.choice(F.mul([6,7])),K.pairs(F.mul([6,7])),G.row([6,7]),G.split([6,7]),K.pad(F.mul([6,7])),K.gap(F.mul([6,7]))),
+ L('d4','8er und 9er','mal',K.choice(F.mul([8,9])),K.pairs(F.mul([8,9])),G.row([8,9]),G.split([8,9]),K.pad(F.mul([8,9])),K.tf(F.mul([8,9]))),
+ L('d5','Teilen bis 100','geteilt',K.choice(dA),K.pad(dA),K.pairs(dA),G.family([6,7,8]),K.gap(dA),K.story(dA)),
+ L('d6','Über den Wolken','mix',K.inv(any(mA,dA)),G.split([6,7,8,9]),K.op(any(mA,dA)),K.think(any(mA,dA)),G.machine,K.pairs(any(mA,dA)),K.cmp(mA),K.pad(mA))]},
+{n:'Weltall',t:'Knobeln, Uhr und Geld',l:[
+ L('e1','Die Uhr','uhr',G.set([0,30]),G.read([0,15,30,45]),G.set([0,15,30,45]),G.word),
+ L('e2','Geld','geld',G.pay(0),G.pay(1),G.count(1),G.change,G.count(0)),
+ L('e3','Zahlenmaschine','knobeln',G.machine,G.symbols,G.chain,G.machine,G.riddle,G.wall(20)),
+ L('e4','Geschichten','sach',K.story(fC),K.story(mA),G.change,K.story(dA),K.think(any(mA,dA))),
+ SEQ('e5','Teilen mit Rest','geteilt',G.info('Manchmal bleibt etwas übrig','7 Punkte auf 2 Reihen: In jede Reihe passen 3, einer bleibt übrig. Man schreibt 7 : 2 = 3 Rest 1.',()=>NS(150,150,[0,1,2,3,4,5].map(i=>orb(26+i%3*42,26+(i>2)*42,15,0,i)).join('')+orb(26,126,15,2,9),'Zwei Reihen mit 3 Punkten und ein Punkt übrig')),G.rest,G.rest,K.choice(dA),G.rest,K.story(dA),G.rest,K.pad(dA),G.rest),
+ L('e6','Bei den Sternen','mix',G.set([5,10,15,20,30,40,45,50]),G.symbols,G.pay(1),G.machine,G.family([6,7,8,9]),G.rest,K.story(any(mA,dA,fC)),G.wall(24))]}
 ];
 const ALL=W.flatMap((w,wi)=>w.l.map(l=>(l.w=wi,l)));
-const SK={plus20:'Plus bis 20',minus20:'Minus bis 20',umkehr:'Umkehraufgaben',zahlen:'Zahlen bis 100',rechnen100:'Rechnen bis 100',mal:'Malnehmen',geteilt:'Teilen',uhr:'Uhrzeit',geld:'Geld',sach:'Sachaufgaben',mix:'Schatztruhen'};
+const SK={plus20:'Plus und Minus bis 20',minus20:'Minus bis 20',zahlen:'Zahlen bis 100',rechnen100:'Rechnen bis 100',umkehr:'Umkehraufgaben',mal:'Malnehmen',geteilt:'Teilen',uhr:'Uhrzeit',geld:'Geld',sach:'Sachaufgaben',knobeln:'Knobeln',mix:'Gemischt'};
+// Sternbilder: Name, 8 Punkte, Linien
+const SB=Object.fromEntries(`a1|Der Fisch|8,50 30,30 58,32 74,48 94,28 94,70 58,68 30,68|01 12 23 34 45 53 36 67 70
+a2|Der Anker|50,8 50,28 30,28 70,28 50,92 14,62 86,62 50,60|01 21 13 17 74 54 46
+a3|Die Qualle|14,46 28,18 50,8 72,18 86,46 24,90 50,94 76,88|01 12 23 34 40 05 26 47
+a4|Der Wal|6,52 24,28 56,26 78,44 96,20 92,56 60,74 22,72|01 12 23 34 45 56 67 70
+a5|Das Seepferdchen|28,24 50,8 64,26 52,44 70,60 58,80 40,92 32,76|01 12 20 23 34 45 56 67
+a6|Die Schatztruhe|12,40 22,16 78,16 88,40 88,84 12,84 50,40 50,58|01 12 23 34 45 50 06 63 67
+b1|Die Muschel|50,82 10,46 24,18 50,8 76,18 90,46 38,95 62,95|01 12 23 34 45 50 02 03 04 06 67 70
+b2|Das Segelboot|50,6 50,66 18,60 84,58 8,70 92,70 76,90 24,90|01 02 21 03 31 45 56 67 74
+b3|Der Delfin|6,58 26,34 48,24 56,6 68,28 84,54 96,76 74,84|01 12 23 34 45 56 67 75
+b4|Der Krebs|10,14 28,18 24,46 50,38 76,46 72,18 90,14 50,80|01 12 23 34 45 56 27 74
+b5|Die Möwe|4,34 24,18 42,42 50,54 58,42 76,18 96,34 50,78|01 12 23 34 45 56 37
+b6|Der Leuchtturm|34,92 42,36 32,30 50,6 68,30 58,36 66,92 50,20|01 12 23 34 45 56 60 24 37
+c1|Das Blatt|50,95 50,68 20,52 26,22 50,4 74,22 80,52 50,36|01 12 23 34 45 56 61 17 74
+c2|Der Frosch|28,18 72,18 12,46 88,46 28,70 72,70 8,90 92,90|01 02 13 24 35 45 46 57
+c3|Der Schmetterling|50,30 50,74 14,12 8,46 26,86 86,12 92,46 74,86|01 02 23 30 14 43 05 56 60 17 76
+c4|Der Papagei|40,10 60,16 66,40 60,64 74,94 44,66 34,40 20,24|01 12 23 34 45 56 60 07 76
+c5|Die Schlange|8,82 26,64 44,80 62,62 48,42 66,26 84,30 95,12|01 12 23 34 45 56 67
+c6|Die Maske|20,12 80,12 90,50 50,94 10,50 32,40 68,40 50,64|01 12 23 34 40 57 76
+d1|Der Drachen|50,4 80,34 50,70 20,34 42,78 57,84 44,91 58,97|01 12 23 30 02 13 24 45 56 67
+d2|Der Kranich|4,30 28,36 46,50 38,10 62,52 78,8 80,64 96,76|01 12 23 34 24 45 46 67
+d3|Der Ballon|50,5 82,28 74,58 58,76 42,76 26,58 18,28 50,95|01 12 23 34 45 56 60 37 74
+d4|Das Einhorn|90,4 68,24 46,16 26,36 18,90 54,90 58,58 86,64|01 12 23 34 45 56 67 71
+d5|Das Schloss|10,92 10,30 32,46 50,8 68,46 90,30 90,92 50,68|01 12 23 34 45 56 60 27 74
+d6|Der Wolkendrache|6,30 24,14 34,36 22,60 46,74 60,46 82,56 94,88|01 12 20 23 34 45 56 67
+e1|Die Sanduhr|18,8 82,8 56,50 82,92 18,92 44,50 50,24 50,78|01 12 23 34 45 50 06 61 47 73
+e2|Die Krone|10,84 6,24 30,50 50,10 70,50 94,24 90,84 50,72|01 12 23 34 45 56 67 70
+e3|Der Roboter|28,30 72,30 78,66 22,66 50,8 50,30 36,94 64,94|01 12 23 30 45 36 27
+e4|Das Buch|50,24 14,12 10,76 50,90 90,76 86,12 30,44 70,44|01 12 23 34 45 50 03 26 74
+e5|Die Rakete|50,4 68,28 68,66 88,90 50,78 12,90 32,66 32,28|01 12 23 34 45 56 67 70 17
+e6|Der Stern|50,4 61,37 96,50 61,63 50,96 39,63 4,50 39,37|01 12 23 34 45 56 67 70`.split('\n').map(z=>{const[id,n,p,e]=z.split('|');return[id,{n,p:p.split(' ').map(q=>q.split(',').map(Number)),e:e.split(' ').map(q=>[+q[0],+q[1]])}]}));
+SB.free={n:'',p:[[4,60],[17,40],[30,58],[43,38],[57,56],[70,36],[83,56],[96,40]],e:[0,1,2,3,4,5,6].map(i=>[i,i+1])};

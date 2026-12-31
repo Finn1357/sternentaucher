@@ -1,6 +1,6 @@
 # Sternentaucher
 
-Mathe-Lernspiel für die 2. Klasse. Ein selbst gestaltetes Wesen reist von der Tiefsee bis zu den Sternen: 5 Welten, 30 Stationen, Training und Blasenjagd.
+Mathe-Lernspiel für die 2. Klasse. Ein selbst gestaltetes Wesen reist von der Tiefsee bis zu den Sternen: 5 Welten, 30 Sternbilder, Training und Blasenjagd.
 
 ## Auf dem iPad installieren
 
@@ -12,6 +12,6 @@ Danach läuft sie im Vollbild und auch ohne Internet. Der Spielstand bleibt auf 
 
 ## Ändern
 
-Kein Build nötig. `tasks.js` enthält Aufgaben und Stationen, `art.js` die Zeichnungen, `app.js` den Ablauf, `style.css` das Aussehen. Nach jeder Änderung `VERSION` in `sw.js` hochzählen, sonst zeigen installierte Geräte weiter die alte Fassung.
+Kein Build nötig. `tasks.js` enthält Aufgaben und Stationen, `art.js` das Wesen und die Möbel, `world.js` die animierte Welt, `app.js` den Ablauf, `style.css` das Aussehen. Nach jeder Änderung `VERSION` in `sw.js` hochzählen, sonst zeigen installierte Geräte weiter die alte Fassung.
 
-Schriften: Andika und Grandstander, beide unter der SIL Open Font License.
+Schriften: Lexend und Bagel Fat One, beide unter der SIL Open Font License.
