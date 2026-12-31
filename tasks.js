@@ -107,6 +107,23 @@ Object.assign(G,{
  machine(){const k=pick(['·','·','·',':','+','−']),v=k=='·'?r(2,9):k==':'?r(2,5):r(4,19),xs=[];while(xs.length<4){const x=k==':'?r(2,10)*v:k=='−'?r(v+1,60):r(2,10);if(!xs.includes(x))xs.push(x)}const f=x=>calc(x,k,v);return{type:'pad',q:'Die Maschine macht mit jeder Zahl das Gleiche. Finde die Regel.',pic:`<div class="mach">${xs.map((x,i)=>`<b>${x}</b><i></i><b>${i<3?f(x):'?'}</b>`).join('')}</div>`,big:`${xs[3]} wird zu ?`,ans:f(xs[3]),sol:`Die Regel ist ${k} ${v}: ${xs[3]} ${k} ${v} = ${f(xs[3])}`,hint:`Aus ${xs[0]} wird ${f(xs[0])}. Probier ${k=='·'?'Malnehmen':k==':'?'Teilen':k=='+'?'Plus':'Minus'} und prüfe es an der nächsten Zeile.`}},
  symbols(){const[x,y]=shuf(['s','m','p']),a=r(2,9),n=pick([2,3]);let b;do b=r(2,9);while(b==a);const mul=Math.random()<.5,e=mul?a*b:a+b;return{type:'pad',q:'Gleiche Zeichen sind gleiche Zahlen. Welche Zahl steckt hinter dem letzten Zeichen?',pic:`<div class="sym"><p>${Array(n).fill(sym(x)).join('<b>+</b>')}<b>= ${n*a}</b></p><p>${sym(x)}<b>${mul?'·':'+'}</b>${sym(y)}<b>= ${e}</b></p><p>${sym(y)}<b>= <span class="q" id="q">?</span></b></p></div>`,ans:b,sol:`Das erste Zeichen ist ${a}, das zweite ${b}`,hint:`${n} gleiche Zeichen ergeben ${n*a}. Also ist eins davon ${a}.`}}
 });
+
+// Formen, Muster, Spiegeln, Messen
+const COL=['#ffcf5c','#7fdccb','#ff9fb0','#b9a6ff'],PG={k:()=>'<circle cx="50" cy="50" r="36"/>',d:()=>'<path d="M50 12 90 84H10Z"/>',q:()=>'<path d="M16 16H84V84H16Z"/>',r:()=>'<path d="M6 28H94V72H6Z"/>',f:()=>'<path d="M50 8 92 40 76 90H24L8 40Z"/>',s:()=>'<path d="M28 12H72L94 50 72 88H28L6 50Z"/>',e:()=>'<path d="M14 88 26 18 92 74Z"/>'};
+const shp=(k,c=0,a=0,z=100)=>`<svg width="${z}" height="${z}" viewBox="0 0 100 100" aria-hidden="true"><g fill="${COL[c]}" stroke="${COL[c]}" stroke-width="7" stroke-linejoin="round" transform="rotate(${a} 50 50) translate(6 6) scale(.88)">${PG[k]()}</g></svg>`;
+const PM={L:[[0,0],[1,0],[2,0],[2,1]],T:[[0,0],[0,1],[0,2],[1,1]],P:[[0,0],[0,1],[1,0],[1,1],[2,0]],U:[[0,0],[1,0],[1,1],[1,2],[0,2]],V:[[0,0],[1,0],[2,0],[2,1],[2,2]],X:[[0,1],[1,0],[1,1],[1,2],[2,1]]};
+const poly=(key,z=110)=>{let c=PM[key[0]];for(let i=0;i<+key[1];i++)c=c.map(([y,x])=>[x,2-y]);return`<svg width="${z}" height="${z}" viewBox="0 0 100 100" aria-hidden="true">${c.map(([y,x])=>`<rect x="${6+x*30}" y="${6+y*30}" width="28" height="28" rx="5" fill="${key[2]?'#ffcf5c':'#0d7f94'}"/>`).join('')}</svg>`};
+Object.assign(G,{
+ mirror(){const h=r(3,4),rows=5,on=new Set,n=r(6,h*rows-7);let y=r(1,3),k=0;on.add(y+','+k);while(on.size<n){const[a,b]=pick([...on]).split(',').map(Number),[c,d]=pick([[a+1,b],[a-1,b],[a,b+1],[a,b-1]]);if(c>=0&&c<rows&&d>=0&&d<h)on.add(c+','+d)}return{type:'mirror',h,rows,on:[...on],c:r(0,3),q:'Die goldene Linie ist ein Spiegel. Ergänze die andere Hälfte.',sol:'Beide Hälften sind jetzt gleich.',hint:'Was links direkt an der Linie liegt, liegt auch rechts direkt an der Linie.'}},
+ pattern(){const p=r(2,4),pool=shuf(['k','d','q','s','f'].flatMap(a=>[0,1,2,3].map(c=>a+c)));let b=pool.slice(0,p);if(p==3&&Math.random()<.4)b=[b[0],b[0],b[1]];const n=2*p+r(0,p-1),sq=Array.from({length:n},(_,i)=>b[i%p]),ans=b[n%p],o=new Set([ans,...b]);for(const x of pool)if(o.size<4)o.add(x);return{type:'choice',q:'Wie geht das Muster weiter?',pic:`<div class="patt">${sq.map(x=>shp(x[0],+x[1])).join('')}<b class="q">?</b></div>`,ans,opts:shuf([...o]),draw:x=>shp(x[0],+x[1],0,64),sol:`Alle ${p} Bilder beginnt das Muster von vorn.`,hint:'Such das Stück, das sich immer wiederholt.'}},
+ grow(){const a=r(1,6),d=r(1,3),l=[a];for(let i=0;i<5;i++)l.push(l.at(-1)+d+i);return{type:'pad',q:'Hier wächst der Abstand. Welche Zahl kommt als Nächstes?',big:l.slice(0,5).join(', ')+', ?',ans:l[5],sol:`${l[4]} + ${d+4} = ${l[5]}`,hint:`Erst + ${d}, dann + ${d+1}, dann + ${d+2} … Der Abstand wird immer um 1 größer.`}},
+ shapes(){const[n,ok]=pick([['Dreiecke','de'],['Vierecke','qr'],['Kreise','k'],['Sechsecke','s'],['Fünfecke','f']]),good=Array.from({length:3},()=>pick([...ok])),no=shuf([...'kdqrfse'].filter(x=>!ok.includes(x))).slice(0,5);return{type:'multi',q:`Tippe alle ${n} an. Lass dich nicht täuschen, manche sind gedreht.`,items:shuf([...good.map(x=>[x,1]),...no.map(x=>[x,0])]).map(([x,g])=>[shp(x,r(0,3),r(0,11)*30),!!g]),sol:n=='Kreise'?'Kreise haben keine Ecken.':`${n} haben genau ${{Dreiecke:3,Vierecke:4,Sechsecke:6,Fünfecke:5}[n]} Ecken.`,hint:n=='Kreise'?'Such alles, was rundherum rund ist.':'Zähle die Ecken. Farbe und Drehung sind egal.'}},
+ corners(){const e={d:3,q:4,f:5,s:6,k:0},l=shuf(Object.keys(e)).slice(0,3),n=l.reduce((a,x)=>a+e[x],0);return{type:'pad',q:'Wie viele Ecken haben alle Formen zusammen?',pic:`<div class="patt">${l.map((x,i)=>shp(x,i,r(0,3)*15,150)).join('')}</div>`,big:'?',ans:n,sol:`${l.map(x=>e[x]).join(' + ')} = ${n}`,hint:'Ein Kreis hat keine Ecken. Fahr die anderen Formen mit dem Finger ab.'}},
+ rot(){const l=shuf(Object.keys(PM)),a=r(0,3),turn=l[0]=='X'?0:(a+r(1,3))%4,ans=l[0]+turn;return{type:'choice',q:'Welche Figur ist die gleiche, nur gedreht?',pic:poly(l[0]+a+'g',190),ans,opts:shuf([ans,...l.slice(1,4).map(x=>x+r(0,3))]),draw:x=>poly(x,74),sol:'Gedreht sieht sie so aus.',hint:'Zähle die Kästchen und achte darauf, wo die Figur abknickt.'}},
+ cubes(){let h,n;do{h=[0,1,2].map(()=>[0,0,0]);h[0][0]=r(2,3);for(let i=0;i<3;i++)for(let j=0;j<3;j++)if(i||j)h[i][j]=r(0,Math.min(i?h[i-1][j]:3,j?h[i][j-1]:3));n=h.flat().reduce((a,b)=>a+b)}while(n<5||n>15);const a=46,cu=(i,j,k)=>{const x=170+(i-j)*a*.87,y=150+(i+j)*a*.5-k*a,X=a*.87,Y=a*.5;return`<g class="orb" style="--i:${(i+j)*2+k*2}"><path d="M${x} ${y-a}L${x+X} ${y-a+Y} ${x} ${y-a+2*Y} ${x-X} ${y-a+Y}Z" fill="#ffe9ac"/><path d="M${x-X} ${y-a+Y}L${x} ${y-a+2*Y}V${y+2*Y}L${x-X} ${y+Y}Z" fill="#f0b43c"/><path d="M${x+X} ${y-a+Y}L${x} ${y-a+2*Y}V${y+2*Y}L${x+X} ${y+Y}Z" fill="#b87718"/><path d="M${x-X} ${y-a+Y}L${x} ${y-a+2*Y} ${x+X} ${y-a+Y}M${x} ${y-a+2*Y}V${y+2*Y}" stroke="#6b4210" stroke-width="1.500" fill="none"/></g>`};let s='';for(let d=0;d<5;d++)for(let i=0;i<3;i++){const j=d-i;if(j>=0&&j<3)for(let k=0;k<h[i][j];k++)s+=cu(i,j,k)}const c=[0,1,2].map(k=>h.flat().filter(x=>x>k).length).filter(Boolean);return{type:'pad',q:'Aus wie vielen Würfeln ist das gebaut? Unter jedem Würfel steht wieder einer.',pic:`<svg width="340" height="300" viewBox="20 0 300 300" role="img" aria-label="Würfelgebäude">${s}</svg>`,big:'?',unit:'Würfel',ans:n,sol:`Von unten nach oben: ${c.join(' + ')} = ${n}`,hint:`Zähle Schicht für Schicht. Ganz unten liegen ${c[0]}.`}},
+ ruler(){const a=Math.random()<.5?0:r(1,4),b=a+r(3,8),q=46,X=n=>20+n*q,e=X(b),z=X(a);return{type:'pad',q:a?'Achtung, der Stift liegt nicht bei 0. Wie lang ist er?':'Wie lang ist der Stift?',pic:`<svg width="620" height="190" viewBox="0 0 ${40+12*q} 178" role="img" aria-label="Stift auf einem Lineal"><path d="M${z} 30H${e-40}L${e} 47 ${e-40} 64H${z}Z" fill="#ff9fb0"/><path d="M${z} 30H${e-40}V41H${z}Z" fill="#ffd0d8"/><path d="M${e-40} 30 ${e} 47 ${e-40} 64Z" fill="#ffe6c4"/><path d="M${e-13} 41.500 ${e} 47 ${e-13} 52.500Z" fill="#ff5a3c"/><path d="M${z} 30h16v34h-16Z" fill="#7fdccb"/><path d="M${z} 66V84M${e} 50V84" stroke="#fff" stroke-width="2" stroke-dasharray="4 4"/><rect x="0" y="84" width="${40+12*q}" height="86" rx="12" fill="#fff1cf"/>${Array.from({length:121},(_,i)=>`<path d="M${20+i*q/10} 84v${i%10?i%5?12:19:28}" stroke="#1d2348" stroke-width="${i%10?1.100:2.600}"/>`).join('')}${Array.from({length:13},(_,i)=>`<text x="${X(i)}" y="142" text-anchor="middle" font-family="Lexend,sans-serif" font-weight="600" font-size="25" fill="#1d2348">${i}</text>`).join('')}</svg>`,big:'?',unit:'Zentimeter',ans:b-a,sol:a?`Von ${a} bis ${b} sind es ${b} − ${a} = ${b-a} cm`:`Er reicht von 0 bis ${b}: ${b} cm`,hint:a?`Er fängt bei ${a} an und hört bei ${b} auf.`:'Lies ab, bei welcher Zahl die Spitze liegt.'}},
+ meter(){const n=r(2,18)*5,t=pick([['Ein Seil ist 1 Meter lang. A Zentimeter werden abgeschnitten. Wie viele Zentimeter bleiben?',100-n,`100 − ${n} = ${100-n} cm`],['Ein Wurm ist A Zentimeter weit gekrochen. Wie viele Zentimeter fehlen noch bis 1 Meter?',100-n,`${n} + ${100-n} = 100 cm`]]);return{type:'pad',q:t[0].replace(/\bA\b/,n),big:'?',unit:'Zentimeter',ans:t[1],sol:t[2],hint:'1 Meter sind 100 Zentimeter.'}}
+});
 const L=(id,n,sk,...g)=>({id,n,sk,g}),SEQ=(...a)=>Object.assign(L(...a),{seq:1});
 const f20=any(F.add20,F.sub20),fE=any(F.addE,F.subE),fC=any(F.addC,F.subC),s25=[2,5,10],lo=[2,3,4,5],mA=F.mul([2,3,4,5,6,7,8,9]),dA=F.div([2,3,4,5,6,7,8,9]),mL=F.mul(lo),dL=F.div(lo);
 const W=[
@@ -116,21 +133,21 @@ const W=[
  L('a3','Über den Zehner','rechnen100',K.choice(F.addC),K.pad(F.addC),K.pairs(F.addC),K.cmp(F.addC),K.gap(F.addE),K.story(F.addC)),
  L('a4','Minus bis 100','rechnen100',K.choice(F.subE),K.pad(F.subC),K.gap(F.subE),K.story(F.subC),K.tf(F.subC),K.pairs(F.subC)),
  L('a5','Umkehraufgaben','umkehr',K.inv(fC),K.gap(fE),K.think(fE),K.op(fC),K.inv(f20),K.pad(fC)),
- L('a6','Großer Tauchgang','mix',G.wall(14),K.inv(fC),G.chain,G.symbols,K.story(fC),K.cmp(fC),G.order,K.pairs(fC))]},
+ L('a6','Großer Tauchgang','mix',G.wall(14),K.inv(fC),G.chain,G.symbols,K.story(fC),K.cmp(fC),G.mirror,G.order,K.pairs(fC))]},
 {n:'Küste',t:'Malnehmen entdecken',l:[
  SEQ('b1','Gleiche Gruppen','mal',G.info('Malnehmen ist schnelles Plus','3 Reihen mit je 4 Punkten: 4 + 4 + 4. Kürzer schreibt man 3 · 4 und sagt „3 mal 4“.',()=>dots(3,4)),G.groups([3,4]),G.groups([3,4,5]),G.arr([2,3,4,5]),G.groups([4,5]),K.choice(F.mul([2,5])),G.arr([3,4,5]),K.story(F.mul([2,3])),K.gap(F.mul([2,5]))),
  SEQ('b2','Punktefelder','mal',G.field([3,4,5]),G.arr([2,3,4,5]),G.field([4,5,6]),G.fieldN,K.choice(mL),G.field([6,7,8]),G.fieldN,K.pad(mL)),
  SEQ('b3','Große Sprünge','mal',G.hops([2]),G.seq([2,5,10]),G.hops([5]),G.row([2,5]),G.size([3,4,5]),G.hops([10]),G.seq([3,4]),G.size([2,4,6])),
  L('b4','2er, 5er, 10er','mal',K.choice(F.mul(s25)),K.pairs(F.mul(s25)),G.row(s25),K.pad(F.mul(s25)),K.gap(F.mul(s25)),G.hops(s25)),
  SEQ('b5','Tauschaufgaben','mal',G.info('Drehen ändert nichts','3 Reihen mit je 5 sind genauso viele Punkte wie 5 Reihen mit je 3. Nimm immer die Aufgabe, die dir leichter fällt.',()=>dots(3,5)),G.turn([3,4,5]),G.turn([4,5,6]),K.choice(mL),G.turn([5,7,8]),K.pairs(mL),G.fieldN,K.gap(mL),K.tf(mL)),
- L('b6','Brandung','mix',G.fieldN,K.story(mL),K.pairs(mL),G.row(lo),K.gap(mL),G.size(lo),K.op(any(mL,fE)),K.cmp(mL))]},
+ L('b6','Brandung','mix',G.pattern,G.fieldN,K.story(mL),K.pairs(mL),G.row(lo),K.gap(mL),G.size(lo),K.op(any(mL,fE)),K.cmp(mL))]},
 {n:'Dschungel',t:'Teilen entdecken',l:[
  SEQ('c1','Gerecht verteilen','geteilt',G.info('Teilen heißt gerecht verteilen','12 Punkte auf 3 Reihen verteilt: In jeder Reihe liegen 4. Man schreibt 12 : 3 = 4 und sagt „12 geteilt durch 3“.',()=>dots(3,4)),G.share,G.share,K.story(F.div([2,3])),G.share,K.choice(F.div([2,5])),K.pad(F.div([2,3])),K.pairs(F.div([2,5,10])),K.choice(F.div([3,4]))),
  SEQ('c2','Wie oft passt es?','geteilt',G.hops([3]),G.hops([4]),K.choice(F.div([2,5])),G.size([3,4,5]),K.pad(F.div([3,4])),G.hops([6]),K.tf(dL),G.size([4,6,7])),
  SEQ('c3','Mal und Geteilt','umkehr',G.info('Teilen macht Malnehmen rückgängig','4 · 5 = 20. Und zurück: 20 : 5 = 4. Kennst du die Malaufgabe, kennst du auch die Geteiltaufgabe.',()=>dots(4,5)),K.inv(mL),K.choice(dL),K.gap(mL),K.inv(dL),K.think(mL),K.pairs(dL),K.gap(dL),K.pad(dL)),
  L('c4','Aufgabenfamilien','umkehr',G.family(lo),K.inv(dL),K.op(any(mL,dL)),K.think(any(mL,dL)),G.family([3,4,6])),
  L('c5','Teilen üben','geteilt',K.choice(F.div([2,3,4,5,10])),K.pad(dL),K.pairs(dL),K.gap(dL),K.story(dL),K.cmp(dL)),
- L('c6','Lianenbrücke','mix',G.family([4,5,6]),G.size([4,5,6]),K.story(dL),K.op(any(mL,dL,fE)),G.machine,K.think(dL),K.pairs(dL),G.wall(20))]},
+ L('c6','Lianenbrücke','mix',G.cubes,G.family([4,5,6]),G.size([4,5,6]),K.story(dL),K.op(any(mL,dL,fE)),G.machine,K.think(dL),K.pairs(dL),G.wall(20))]},
 {n:'Wolken',t:'Das ganze Einmaleins',l:[
  L('d1','3er und 4er','mal',K.choice(F.mul([3,4])),G.row([3,4]),K.pairs(F.mul([3,4])),K.pad(F.mul([3,4])),K.gap(F.mul([3,4])),G.seq([3,4])),
  SEQ('d2','Clever zerlegen','mal',G.info('Schweres in Leichtes zerlegen','7 · 6 ist schwer. Aber 5 · 6 = 30 ist leicht und 2 · 6 = 12 auch. Zusammen sind das 42.',()=>dots(7,6,5)),G.split([3,4]),G.split([6]),K.pad(F.mul([3,4,6])),G.split([7]),K.choice(F.mul([6])),G.split([8]),K.pad(F.mul([6,7])),K.gap(F.mul([4,6]))),
@@ -141,13 +158,20 @@ const W=[
 {n:'Weltall',t:'Knobeln, Uhr und Geld',l:[
  L('e1','Die Uhr','uhr',G.set([0,30]),G.read([0,15,30,45]),G.set([0,15,30,45]),G.word),
  L('e2','Geld','geld',G.pay(0),G.pay(1),G.count(1),G.change,G.count(0)),
- L('e3','Zahlenmaschine','knobeln',G.machine,G.symbols,G.chain,G.machine,G.riddle,G.wall(20)),
+ L('e3','Zahlenmaschine','knobeln',G.machine,G.symbols,G.chain,G.grow,G.riddle,G.wall(20)),
  L('e4','Geschichten','sach',K.story(fC),K.story(mA),G.change,K.story(dA),K.think(any(mA,dA))),
  SEQ('e5','Teilen mit Rest','geteilt',G.info('Manchmal bleibt etwas übrig','7 Punkte auf 2 Reihen: In jede Reihe passen 3, einer bleibt übrig. Man schreibt 7 : 2 = 3 Rest 1.',()=>NS(150,150,[0,1,2,3,4,5].map(i=>orb(26+i%3*42,26+(i>2)*42,15,0,i)).join('')+orb(26,126,15,2,9),'Zwei Reihen mit 3 Punkten und ein Punkt übrig')),G.rest,G.rest,K.choice(dA),G.rest,K.story(dA),G.rest,K.pad(dA),G.rest),
- L('e6','Bei den Sternen','mix',G.set([5,10,15,20,30,40,45,50]),G.symbols,G.pay(1),G.machine,G.family([6,7,8,9]),G.rest,K.story(any(mA,dA,fC)),G.wall(24))]}
+ L('e6','Bei den Sternen','mix',G.set([5,10,15,20,30,40,45,50]),G.symbols,G.pay(1),G.machine,G.family([6,7,8,9]),G.rest,K.story(any(mA,dA,fC)),G.wall(24))]},
+{n:'Kristallplanet',t:'Formen, Spiegeln, Messen',l:[
+ L('f1','Spiegelbilder','geo',G.mirror,G.rot,G.mirror),
+ L('f2','Muster','geo',G.pattern,G.grow,G.pattern,G.seq([3,4,6])),
+ L('f3','Formen','geo',G.shapes,G.corners,G.rot),
+ L('f4','Würfelbauten','geo',G.cubes,G.rot,G.cubes,G.pattern),
+ L('f5','Messen','geo',G.ruler,G.meter,G.ruler,K.cmp(F.addC)),
+ L('f6','Kristallhöhle','mix',G.mirror,G.cubes,G.symbols,G.ruler,G.pattern,G.corners,G.machine,G.grow)]}
 ];
 const ALL=W.flatMap((w,wi)=>w.l.map(l=>(l.w=wi,l)));
-const SK={plus20:'Plus und Minus bis 20',minus20:'Minus bis 20',zahlen:'Zahlen bis 100',rechnen100:'Rechnen bis 100',umkehr:'Umkehraufgaben',mal:'Malnehmen',geteilt:'Teilen',uhr:'Uhrzeit',geld:'Geld',sach:'Sachaufgaben',knobeln:'Knobeln',mix:'Gemischt'};
+const SK={plus20:'Plus und Minus bis 20',minus20:'Minus bis 20',zahlen:'Zahlen bis 100',rechnen100:'Rechnen bis 100',umkehr:'Umkehraufgaben',mal:'Malnehmen',geteilt:'Teilen',uhr:'Uhrzeit',geld:'Geld',sach:'Sachaufgaben',knobeln:'Knobeln',geo:'Formen und Messen',mix:'Gemischt'};
 // Sternbilder: Name, 8 Punkte, Linien
 const SB=Object.fromEntries(`a1|Der Fisch|8,50 30,30 58,32 74,48 94,28 94,70 58,68 30,68|01 12 23 34 45 53 36 67 70
 a2|Der Anker|50,8 50,28 30,28 70,28 50,92 14,62 86,62 50,60|01 21 13 17 74 54 46
@@ -178,5 +202,14 @@ e2|Die Krone|10,84 6,24 30,50 50,10 70,50 94,24 90,84 50,72|01 12 23 34 45 56 67
 e3|Der Roboter|28,30 72,30 78,66 22,66 50,8 50,30 36,94 64,94|01 12 23 30 45 36 27
 e4|Das Buch|50,24 14,12 10,76 50,90 90,76 86,12 30,44 70,44|01 12 23 34 45 50 03 26 74
 e5|Die Rakete|50,4 68,28 68,66 88,90 50,78 12,90 32,66 32,28|01 12 23 34 45 56 67 70 17
-e6|Der Stern|50,4 61,37 96,50 61,63 50,96 39,63 4,50 39,37|01 12 23 34 45 56 67 70`.split('\n').map(z=>{const[id,n,p,e]=z.split('|');return[id,{n,p:p.split(' ').map(q=>q.split(',').map(Number)),e:e.split(' ').map(q=>[+q[0],+q[1]])}]}));
+e6|Der Stern|50,4 61,37 96,50 61,63 50,96 39,63 4,50 39,37|01 12 23 34 45 56 67 70
+f1|Der Spiegel|50,6 78,20 78,48 50,62 22,48 22,20 50,78 50,96|01 12 23 34 45 50 36 67
+f2|Die Blume|50,38 50,8 80,26 72,58 28,58 20,26 50,76 50,96|01 02 03 04 05 12 45 06 67
+f3|Der Diamant|26,14 74,14 94,40 50,92 6,40 36,40 64,40 50,14|07 71 12 23 34 40 45 56 62 53 63
+f4|Der Würfel|50,6 88,26 88,70 50,92 12,70 12,26 50,48 50,28|01 12 23 34 45 50 56 61 63
+f5|Die Waage|50,8 14,24 86,24 4,58 26,58 74,58 96,58 50,92|01 02 13 14 34 25 26 56 07
+f6|Der Fuchs|18,8 34,34 66,34 82,8 90,52 50,92 10,52 50,62|01 12 23 34 45 56 60 17 27 75`.split('\n').map(z=>{const[id,n,p,e]=z.split('|');return[id,{n,p:p.split(' ').map(q=>q.split(',').map(Number)),e:e.split(' ').map(q=>[+q[0],+q[1]])}]}));
 SB.free={n:'',p:[[4,60],[17,40],[30,58],[43,38],[57,56],[70,36],[83,56],[96,40]],e:[0,1,2,3,4,5,6].map(i=>[i,i+1])};
+
+// Flaschenpost: jeden Tag ein Fundstück
+const POST=['Eine Krake hat drei Herzen und blaues Blut.','Das Licht der Sonne braucht ungefähr 8 Minuten bis zu uns.','Bei den Seepferdchen bringen die Männchen die Babys zur Welt.','Auf dem Mond würdest du nur ein Sechstel wiegen. Du könntest dort riesige Sprünge machen.','Quallen gab es schon lange vor den Dinosauriern.','Eine Schönwetterwolke kann etwa 500 Tonnen wiegen. Das ist so viel wie 100 Elefanten.','Seesterne haben kein Gehirn. Und trotzdem finden sie ihr Futter.','Auf der Venus dauert ein Tag länger als ein ganzes Jahr.','Kolibris können rückwärts fliegen.','Ein Blauwal kann ungefähr 30 Meter lang werden. Er ist das größte Tier, das wir kennen.','Haie haben keine Knochen. Ihr Skelett ist aus Knorpel, so wie deine Ohren.','Auf dem Jupiter tobt ein Sturm, der größer ist als die ganze Erde.','Bienen bauen ihre Waben aus lauter Sechsecken. So sparen sie Wachs.','Delfine schlafen immer nur mit einer Hälfte ihres Gehirns.','Ein Blitz ist heißer als die Oberfläche der Sonne.','Große Papageien können über 50 Jahre alt werden.'];

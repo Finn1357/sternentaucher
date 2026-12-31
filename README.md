@@ -1,6 +1,6 @@
 # Sternentaucher
 
-Mathe-Lernspiel für die 2. Klasse. Ein selbst gestaltetes Wesen reist von der Tiefsee bis zu den Sternen: 5 Welten, 30 Sternbilder, Training und Blasenjagd.
+Mathe-Lernspiel für die 2. Klasse. Ein selbst gestaltetes Wesen reist von der Tiefsee bis zu den Sternen: 6 Welten, 36 Sternbilder, Training und Blasenjagd.
 
 ## Auf dem iPad installieren
 

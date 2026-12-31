@@ -1,6 +1,6 @@
 const $=s=>document.querySelector(s),KEY='sternentaucher1';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const BASE={v:2,name:'',pet:'Numi',look:{shape:'ball',color:'#18b5c4',pat:'dots',ears:'feel',eyes:'two',hat:'none',extra:'none'},own:[],gems:0,done:{},skill:{},days:[],room:{wall:0,things:[]},best:0,snd:true,open:false,intro:false};
+const BASE={v:2,name:'',pet:'Numi',look:{shape:'ball',color:'#18b5c4',pat:'dots',ears:'feel',eyes:'two',hat:'none',extra:'none'},own:[],gems:0,done:{},skill:{},days:[],room:{wall:0,things:[]},best:0,snd:true,open:false,intro:false,post:0,postDay:''};
 const V1={a1:'a1',a4:'a5',b2:'a2',c3:'a3',c4:'a4',d1:'b1',d2:'b4',d3:'d1',d4:'c1',d5:'d3',e1:'e1',e3:'e2',e5:'e4'};
 const WALLS=[['#b06a78','#3c2148'],['#3f9c9a','#123a52'],['#8468c0','#2a1c58'],['#d09a58','#5a3140']];
 const int=(x,m=1e6)=>Math.min(m,Math.max(0,Math.floor(+x)||0));
@@ -16,10 +16,11 @@ function clean(d){const s=structuredClone(BASE);if(!d||typeof d!='object')return
  for(const k in SK)if(d.skill?.[k])s.skill[k]={r:int(d.skill[k].r),w:int(d.skill[k].w)};
  if(Array.isArray(d.days))s.days=d.days.filter(x=>/^\d{4}-\d\d-\d\d$/.test(x)).slice(-400);
  s.room.wall=int(d.room?.wall,3);
- if(Array.isArray(d.room?.things))s.room.things=d.room.things.filter(t=>t&&(t.id=='me'||s.own.includes(t.id))).map(t=>({id:t.id,x:int(t.x,97),y:int(t.y,97)}));
- s.intro=!!d.intro;s.snd=d.snd!==false;s.open=!!d.open;return s}
+ if(Array.isArray(d.room?.things))s.room.things=d.room.things.filter(t=>t&&(t.id=='me'||s.own.includes(t.id)||FR.some((_,i)=>t.id=='fr'+i&&s.done['abcdef'[i]+'6']))).map(t=>({id:t.id,x:int(t.x,97),y:int(t.y,97)}));
+ s.intro=!!d.intro;s.post=int(d.post,POST.length);s.postDay=/^\d{4}-\d\d-\d\d$/.test(d.postDay)?d.postDay:'';s.snd=d.snd!==false;s.open=!!d.open;return s}
 let S;try{S=clean(JSON.parse(localStorage.getItem(KEY)))}catch{S=clean()}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+const freed=i=>!!S.done['abcdef'[i]+'6'],item=id=>id.startsWith('fr')?[FR[id[2]][0],0,FR[id[2]][2]]:THINGS[id];
 const nDone=()=>Object.keys(S.done).length;
 // Der Stern in der Brust leuchtet heller, je mehr Sternbilder gefunden sind
 const me=(m,l=S.look)=>numi(l,m,.15+nDone()/ALL.length*.85);
@@ -74,7 +75,7 @@ function chrome(){
  $('#tabs').innerHTML=[['map','Reise'],['train','Training'],['pet',S.pet],['room','Höhle'],['sky','Himmel']].map(([k,n])=>`<button data-t="${k}" ${tab==k?'aria-current="page"':''}>${I[k]}<span>${esc(n)}</span></button>`).join('');
  for(const b of $('#tabs').children)b.onclick=()=>{const go=tab!=b.dataset.t;tab=b.dataset.t;trial=null;snd.tap();render();if(go){pop($('#tabs [aria-current] svg'));if(tab!='map')slide()}}}
 const slide=()=>{let i=0;for(const e of $('#view').querySelectorAll('.big,.in>h2,.lead,.trains button,.rows button,.cats button,.opts button,.room,.atlas button'))anim(e,[{opacity:0,translate:'0 40px'},{opacity:1,translate:'0 0'}],480,'cubic-bezier(.2,.9,.3,1)',{delay:Math.min(i++,18)*24,fill:'backwards'})};
-function render(){chrome();$('#view').onscroll=null;$('#view').className=tab;({map:vMap,train:vTrain,pet:vPet,room:vRoom,sky:vSky})[tab]();if(tab!='map')World.go({train:.55,pet:curAlt(),room:.5,sky:4.72}[tab],1.6)}
+function render(){$('#bo')?.remove();chrome();$('#view').onscroll=null;if($('#view').className!='v-'+tab){$('#view').className='v-'+tab;$('#view').scrollTop=0}({map:vMap,train:vTrain,pet:vPet,room:vRoom,sky:vSky})[tab]();if(tab!='map')World.go({train:.55,pet:Math.max(.5,curAlt()),room:.5,sky:4.62}[tab],1.6)}
 
 // Reisekarte: durchsichtige Ebene über der Welt, Scrollen bewegt die Kamera
 const XS=[50,72,64,32,27,52];
@@ -86,7 +87,8 @@ function vMap(){
  const cur=current()||ALL.at(-1),H=World.H,T=H*W.length,P=ALL.map(posOf);const cw=Math.min($('#view').clientWidth,720)/100,way=w=>{const o=(W.length-w-1)*H,pts=P.slice(w*6,w*6+6).map(([x,y])=>[x*cw,y-o]);let px=50*cw,py=H,d=`M${px} ${py}`;for(const[x,y]of[...pts,[50*cw,0]]){const m=(py-y)*.42;d+=`C${px} ${py-m} ${x} ${y+m} ${x} ${y}`;px=x;py=y}return`<svg style="top:${o}px;height:${H}px" aria-hidden="true"><path d="${d}" class="way"/><path d="${d}" class="flow"/></svg>`};
  $('#view').innerHTML=`<div class="map" style="height:${T}px"><div class="col">${W.map((_,i)=>way(i)).join('')}
  ${W.map((w,i)=>`<div class="sign" style="top:${(W.length-i)*H-H*.135}px"><h2>${w.n}</h2><p>${w.t}</p></div>`).join('')}
- ${ALL.map((l,k)=>{const i=k%6,s=S.done[l.id],o=isOpen(l.w,i),now=l===cur&&!s;return`<button class="node ${s?'done':o?'now':'lock'} ${i==5?'boss':''}" data-l="${l.id}" ${now?'id="cur"':''} style="left:${P[k][0]}%;top:${P[k][1]}px" aria-label="${l.n}, ${s?'geschafft':o?'offen':'noch zu'}"><span class="disc">${sky(l.id,s?8:0)}</span><small>${l.n}</small>${s?lights(s):''}</button>`}).join('')}<div class="me live" id="mm">${me()}</div></div></div>`;
+ ${ALL.map((l,k)=>{const i=k%6,s=S.done[l.id],o=isOpen(l.w,i),now=l===cur&&!s;return`<button class="node ${s?'done':o?'now':'lock'} ${i==5?'boss':''}" data-l="${l.id}" ${now?'id="cur"':''} style="left:${P[k][0]}%;top:${P[k][1]}px" aria-label="${l.n}, ${s?'geschafft':o?'offen':'noch zu'}"><span class="disc">${sky(l.id,s?8:0)}</span><small>${l.n}</small>${s?lights(s):''}</button>`}).join('')}${FR.map((f,i)=>`<div class="pal ${freed(i)?'':'sil'}" style="left:calc(${P[i*6+5][0]}% + 118px);top:${P[i*6+5][1]}px">${f[2]}</div>`).join('')}<div class="me live" id="mm">${me()}</div></div></div>`;
+ if(S.postDay!=today()&&S.post<POST.length){$('#app').insertAdjacentHTML('beforeend',`<button class="bottle" id="bo">${BOTTLE}<span>Flaschenpost</span></button>`);$('#bo').onclick=()=>{snd.note(6);spark($('#bo'),18);mail()}}
  for(const b of document.querySelectorAll('[data-l]'))b.onclick=()=>{const l=ALL.find(x=>x.id==b.dataset.l);if(isOpen(l.w,W[l.w].l.indexOf(l))){snd.note(4);spark(b.firstChild,14);start(l,0,b)}else{snd.no();shake(b)}};
  const v=$('#view'),m=$('#mm'),off=x=>x>50?-1:1,put=(x,y,s)=>{m.style.left=`calc(${x}% + ${s*96}px)`;m.style.top=y+'px'},see=y=>y-v.clientHeight*.54;
  v.onscroll=()=>World.set(W.length-(v.scrollTop+v.clientHeight/2)/H);
@@ -95,6 +97,9 @@ function vMap(){
  else{put(cx,cy,off(cx));v.scrollTop=see(cy)}
  v.onscroll()}
 
+// Flaschenpost: eine gemischte Runde am Tag, passend zum Stand
+function mail(){const d=S.done,f=d.d3?any(mA,dA,fC):d.c3?any(mL,dL,fC):d.b4?any(mL,fC):d.a3?fC:f20;start({id:null,post:1,n:'Flaschenpost',sk:'mix',w:0,g:[K.choice(f),K.pad(f),K.pairs(f),K.gap(f),G.mirror,G.pattern,G.fieldN,G.riddle,...(d.a5?[G.machine,G.symbols]:[])]})}
+
 // Himmel: alle gefundenen Sternbilder
 function vSky(){
  $('#view').innerHTML=`<div class="page"><div class="in"><h2>Dein Sternenhimmel</h2><p class="lead">${nDone()?`${nDone()} von ${ALL.length} Sternbildern leuchten wieder. Tippe eins an.`:'Noch ist es dunkel. Mit jeder Station kehrt ein Sternbild zurück.'}</p><div class="atlas">${ALL.map(l=>`<button data-a="${l.id}" ${S.done[l.id]?'':'disabled'}>${sky(l.id,S.done[l.id]?8:0)}<span>${S.done[l.id]?SB[l.id].n:'Verschollen'}</span></button>`).join('')}</div></div></div>`;
@@ -102,14 +107,16 @@ function vSky(){
 
 // Training
 function vTrain(){
- $('#view').innerHTML=`<div class="page"><div class="in"><h2>Training</h2><p class="lead">Jede richtige Aufgabe bringt eine Perle.</p><div class="trains"><button class="hunt" id="th"><i style="width:104px;height:104px;right:5%;top:12%">42</i><i style="width:68px;height:68px;right:30%;top:46%">7</i><i style="width:54px;height:54px;right:22%;top:9%">18</i><b>Blasenjagd</b><span>60 Sekunden. Triff die Blase mit dem richtigen Ergebnis.${S.best?`<br>Dein Rekord: ${S.best}`:''}</span></button>${[['weak','Schwachstellen','Das, was zuletzt noch gehakt hat'],['md','Mal und Geteilt','Felder, Sprünge, Familien'],['pm','Plus und Minus','Bis 100, gemischt'],['knob','Knobeln','Maschinen, Mauern, Rätsel'],['inv','Umkehraufgaben','Vorwärts und rückwärts'],['uhr','Uhr und Geld','Zeiger drehen, Münzen legen']].map(t=>`<button data-k="${t[0]}"><b>${t[1]}</b><span>${t[2]}</span></button>`).join('')}</div><h2 class="sub">Einmaleins-Reihen</h2><div class="rows">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button data-n="${n}" aria-label="${n}er-Reihe">${n}</button>`).join('')}</div></div></div>`;
+ $('#view').innerHTML=`<div class="page"><div class="in"><h2>Training</h2><p class="lead">Jede richtige Aufgabe bringt eine Perle.</p><div class="trains"><button class="hunt" id="th"><i style="width:104px;height:104px;right:5%;top:12%">42</i><i style="width:68px;height:68px;right:30%;top:46%">7</i><i style="width:54px;height:54px;right:22%;top:9%">18</i><b>Blasenjagd</b><span>60 Sekunden. Triff die Blase mit dem richtigen Ergebnis.${S.best?`<br>Dein Rekord: ${S.best}`:''}</span></button>${[['weak','Schwachstellen','Das, was zuletzt noch gehakt hat'],['md','Mal und Geteilt','Felder, Sprünge, Familien'],['pm','Plus und Minus','Bis 100, gemischt'],['knob','Knobeln','Maschinen, Mauern, Rätsel'],['inv','Umkehraufgaben','Vorwärts und rückwärts'],['uhr','Uhr und Geld','Zeiger drehen, Münzen legen'],['geo','Formen und Spiegeln','Muster, Würfel, Lineal'],['chef','Alles gemischt','Von jedem etwas']].map(t=>`<button data-k="${t[0]}"><b>${t[1]}</b><span>${t[2]}</span></button>`).join('')}</div><h2 class="sub">Einmaleins-Reihen</h2><div class="rows">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button data-n="${n}" aria-label="${n}er-Reihe">${n}</button>`).join('')}</div></div></div>`;
  const free=(n,sk,g)=>start({id:null,n,sk,g,w:0}),T=(g,sk)=>Object.assign(()=>g(),{sk});
  for(const b of document.querySelectorAll('[data-n]'))b.onclick=()=>{const s=[+b.dataset.n],m=F.mul(s),q=F.div(s);free(s+'er-Reihe','mal',[K.choice(m),K.pairs(m),K.pad(m),...(s[0]>1?[G.row(s),G.hops(s)]:[]),K.gap(m),K.choice(q),K.tf(m)])};
  $('#th').onclick=hunt;
  for(const b of document.querySelectorAll('[data-k]'))b.onclick=()=>{const k=b.dataset.k;
   if(k=='pm')free('Plus und Minus','rechnen100',[K.choice(fC),K.pad(fC),K.pairs(fC),K.gap(fE),K.tf(fC),K.cmp(fC),G.wall(15)]);
   if(k=='md'){const f=S.done.d3?any(mA,dA):S.done.c3?any(mL,dL):mL;free('Mal und Geteilt','mal',[G.fieldN,G.hops(lo),K.choice(f),K.pad(f),G.size(lo),K.pairs(f),K.gap(f),...(S.done.c3?[G.family(lo)]:[G.groups(lo)])])}
-  if(k=='knob')free('Knobeln','knobeln',[G.machine,G.symbols,G.wall(20),G.chain,G.riddle]);
+  if(k=='geo')free('Formen und Spiegeln','geo',[G.mirror,G.pattern,G.shapes,G.cubes,G.rot,G.corners,G.ruler,G.meter]);
+  if(k=='chef')free('Alles gemischt','mix',shuf([K.pad(S.done.c3?any(fC,mL,dL):fC),K.pairs(S.done.b4?any(fC,mL):fC),G.mirror,G.symbols,G.pattern,G.hops(lo),G.set([0,30]),G.cubes,G.wall(15),G.fieldN]));
+  if(k=='knob')free('Knobeln','knobeln',[G.machine,G.symbols,G.wall(20),G.chain,G.riddle,G.grow,G.cubes]);
   if(k=='inv'){const f=S.done.c3?any(fC,mL,dL):fC;free('Umkehraufgaben','umkehr',[K.inv(f),K.gap(f),K.think(f),K.op(f)])}
   if(k=='uhr')free('Uhr und Geld','uhr',[T(G.set([0,15,30,45]),'uhr'),T(G.pay(0),'geld'),T(G.read([0,30]),'uhr'),T(G.count(1),'geld'),T(G.change,'geld')]);
   if(k=='weak'){const d=ALL.filter(l=>S.done[l.id]&&l.sk!='mix'),src=d.length?d:[ALL[0]];const bad=l=>{const s=S.skill[l.sk]||{r:0,w:0};return(s.w+1)/(s.r+s.w+2)};
@@ -124,17 +131,18 @@ function vPet(){
  if($('#buy'))$('#buy').onclick=()=>{const{k,o}=trial;if(S.gems<o[2])return;S.gems-=o[2];S.own.push(k+o[0]);S.look[k]=o[0];trial=null;save();snd.win();chrome();vPet();act($('#pv'),'spin');spark($('#pv'),30)}}
 
 // Höhle einrichten
-const SPOT={plant:[12,66],ball:[72,86],rug:[50,88],pic:[27,32],lamp:[54,18],sofa:[30,68],shelf:[88,62],tank:[70,62],trophy:[90,32],rocket:[10,40]};
+const SPOT={plant:[12,66],ball:[72,86],rug:[50,88],pic:[27,32],lamp:[54,18],lights:[34,16],shroom:[20,84],crystal:[86,86],globe:[60,66],chest:[40,86],scope:[78,62],bed:[30,64],piano:[64,64],fr0:[24,80],fr1:[60,86],fr2:[80,78],fr3:[74,24],fr4:[42,30],fr5:[36,76],sofa:[30,68],shelf:[88,62],tank:[70,62],trophy:[90,32],rocket:[10,40]};
 const spot=k=>({id:k,x:SPOT[k][0],y:SPOT[k][1]});
 function vRoom(){
  if(!S.room.things.some(t=>t.id=='me'))S.room.things.push({id:'me',x:50,y:66});
  const[a,b]=WALLS[S.room.wall];
- $('#view').innerHTML=`<div class="page"><div class="in"><h2>Höhle von ${esc(S.pet)}</h2><p class="lead">Schieb alles dahin, wo es dir gefällt.</p><div class="room live">${`<svg viewBox="0 0 160 100" preserveAspectRatio="none"><defs><radialGradient id="rw" cx=".5" cy=".62" r=".75"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></radialGradient><linearGradient id="rf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${mix(b,a,.35)}"/><stop offset="1" stop-color="${mix(b,'#080620',.45)}"/></linearGradient><radialGradient id="rs" cx=".5" cy="1" r="1"><stop offset="0" stop-color="#1f9aa3"/><stop offset="1" stop-color="#04203a"/></radialGradient></defs><path d="M0 0H160V100H0Z" fill="url(#rw)"/><g fill="${mix(b,'#080620',.25)}" opacity=".5"><path d="M20 72Q14 40 30 26 48 34 44 72ZM92 70Q88 48 100 38 112 48 110 70Z"/></g><path d="M0 70Q40 62 80 65T160 69V100H0Z" fill="url(#rf)"/><ellipse cx="128" cy="38" rx="17" ry="15" fill="${mix(b,'#080620',.4)}"/><ellipse cx="128" cy="38" rx="14.500" ry="12.500" fill="url(#rs)"/><path d="M119 44q3-10 0-15M136 47q-3-8 1-13" stroke="#5fd0b0" stroke-width="1.300" fill="none" stroke-linecap="round"/><path d="M124 36l5-2.500 4 2.500-4 2.500Z" fill="#ffcf7a"/><path d="M0 0H160V22Q154 24 150 34 145 20 136 18 130 30 126 16 112 10 104 12 100 26 95 11 78 5 66 10 60 22 56 11 38 8 30 16 26 32 20 17 8 18 0 34Z" fill="${mix(b,'#080620',.55)}"/><path d="M0 0Q14 40 0 100ZM160 0Q148 46 160 100Z" fill="${mix(b,'#080620',.55)}"/></svg>`}${S.room.things.map((t,i)=>`<button class="thing" data-i="${i}" aria-label="${t.id=='me'?esc(S.pet):THINGS[t.id][0]} verschieben, auch mit den Pfeiltasten" style="left:${t.x}%;top:${t.y}%">${t.id=='me'?me():THINGS[t.id][2]}</button>`).join('')}</div><div class="sws">${WALLS.map((w,i)=>`<button data-w="${i}" style="background:${w[0]}" aria-label="Wandfarbe ${i+1}" aria-pressed="${i==S.room.wall}"></button>`).join('')}</div><h2 class="sub">Einrichten</h2><div class="opts">${Object.entries(THINGS).map(([k,t])=>{const o=S.own.includes(k),p=S.room.things.some(x=>x.id==k);return`<button data-b="${k}" aria-pressed="${p}" ${!o&&S.gems<t[1]?'style="opacity:.6"':''}>${t[2]}${t[0]}<br>${o?(p?'Wegräumen':'Hinstellen'):`<span class="price">${pearl}${t[1]}</span>`}</button>`}).join('')}</div></div></div>`;
+ $('#view').innerHTML=`<div class="page"><div class="in"><h2>Höhle von ${esc(S.pet)}</h2><p class="lead">Schieb alles dahin, wo es dir gefällt.</p><div class="room live">${`<svg viewBox="0 0 160 100" preserveAspectRatio="none"><defs><radialGradient id="rw" cx=".5" cy=".62" r=".75"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></radialGradient><linearGradient id="rf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${mix(b,a,.35)}"/><stop offset="1" stop-color="${mix(b,'#080620',.45)}"/></linearGradient><radialGradient id="rs" cx=".5" cy="1" r="1"><stop offset="0" stop-color="#1f9aa3"/><stop offset="1" stop-color="#04203a"/></radialGradient></defs><path d="M0 0H160V100H0Z" fill="url(#rw)"/><g fill="${mix(b,'#080620',.25)}" opacity=".5"><path d="M20 72Q14 40 30 26 48 34 44 72ZM92 70Q88 48 100 38 112 48 110 70Z"/></g><path d="M0 70Q40 62 80 65T160 69V100H0Z" fill="url(#rf)"/><ellipse cx="128" cy="38" rx="17" ry="15" fill="${mix(b,'#080620',.4)}"/><ellipse cx="128" cy="38" rx="14.500" ry="12.500" fill="url(#rs)"/><path d="M119 44q3-10 0-15M136 47q-3-8 1-13" stroke="#5fd0b0" stroke-width="1.300" fill="none" stroke-linecap="round"/><path d="M124 36l5-2.500 4 2.500-4 2.500Z" fill="#ffcf7a"/><path d="M0 0H160V22Q154 24 150 34 145 20 136 18 130 30 126 16 112 10 104 12 100 26 95 11 78 5 66 10 60 22 56 11 38 8 30 16 26 32 20 17 8 18 0 34Z" fill="${mix(b,'#080620',.55)}"/><path d="M0 0Q14 40 0 100ZM160 0Q148 46 160 100Z" fill="${mix(b,'#080620',.55)}"/></svg>`}${S.room.things.map((t,i)=>`<button class="thing" data-i="${i}" aria-label="${t.id=='me'?esc(S.pet):item(t.id)[0]} verschieben, auch mit den Pfeiltasten" style="left:${t.x}%;top:${t.y}%">${t.id=='me'?me():item(t.id)[2]}</button>`).join('')}</div><div class="sws">${WALLS.map((w,i)=>`<button data-w="${i}" style="background:${w[0]}" aria-label="Wandfarbe ${i+1}" aria-pressed="${i==S.room.wall}"></button>`).join('')}</div><h2 class="sub">Freunde</h2><div class="opts">${FR.map((f,i)=>`<button data-f="${i}" aria-pressed="${S.room.things.some(x=>x.id=='fr'+i)}" ${freed(i)?'':'disabled'}><span class="${freed(i)?'':'sil'}">${f[2]}</span>${freed(i)?`<b>${f[0]}</b><br>${f[1]}`:`Wartet in:<br>${W[i].n}`}</button>`).join('')}</div><h2 class="sub">Einrichten</h2><div class="opts">${Object.entries(THINGS).map(([k,t])=>{const o=S.own.includes(k),p=S.room.things.some(x=>x.id==k);return`<button data-b="${k}" aria-pressed="${p}" ${!o&&S.gems<t[1]?'style="opacity:.6"':''}>${t[2]}${t[0]}<br>${o?(p?'Wegräumen':'Hinstellen'):`<span class="price">${pearl}${t[1]}</span>`}</button>`}).join('')}</div>${S.post?`<h2 class="sub">Deine Flaschenpost</h2><div class="mails">${POST.slice(0,S.post).map(p=>`<p>${p}</p>`).join('')}</div>`:''}</div></div>`;
  let fresh=null;const room=$('.room'),keep=()=>{const y=$('#view').scrollTop;save();chrome();vRoom();$('#view').scrollTop=y};
  for(const e of document.querySelectorAll('.thing')){const t=S.room.things[e.dataset.i],put=(x,y)=>{t.x=Math.min(94,Math.max(6,x));t.y=Math.min(90,Math.max(10,y));e.style.left=t.x+'%';e.style.top=t.y+'%'};
   e.onpointerdown=v=>{e.setPointerCapture(v.pointerId);const b=room.getBoundingClientRect(),ox=v.clientX-b.left-t.x/100*b.width,oy=v.clientY-b.top-t.y/100*b.height;e.style.zIndex=5;e.onpointermove=m=>put((m.clientX-b.left-ox)/b.width*100,(m.clientY-b.top-oy)/b.height*100)};
   e.onpointerup=e.onpointercancel=()=>{if(!e.onpointermove)return;e.onpointermove=null;S.room.things=S.room.things.filter(x=>x!==t).concat(t);keep()};
   e.onkeydown=v=>{const d={ArrowLeft:[-3,0],ArrowRight:[3,0],ArrowUp:[0,-3],ArrowDown:[0,3]}[v.key];if(d){v.preventDefault();put(t.x+d[0],t.y+d[1]);save()}}}
+ for(const b of document.querySelectorAll('[data-f]'))b.onclick=()=>{const k='fr'+b.dataset.f;snd.tap();if(S.room.things.some(x=>x.id==k))S.room.things=S.room.things.filter(x=>x.id!=k);else S.room.things.push(spot(k));keep()};
  for(const b of document.querySelectorAll('[data-w]'))b.onclick=()=>{S.room.wall=+b.dataset.w;snd.tap();keep()};
  for(const b of document.querySelectorAll('[data-b]'))b.onclick=()=>{const k=b.dataset.b,t=THINGS[k];
   if(!S.own.includes(k)){if(S.gems<t[1]){snd.no();b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');return}S.gems-=t[1];S.own.push(k);S.room.things.push(spot(k));snd.win();fresh=k}
@@ -155,7 +163,7 @@ function drag(el,{tap,drop,zone}){
 const big=t=>t.big?`<div class="eq ${t.big.length>13?'long':''}">${esc(t.big).split('?').join('<span class="q" id="q">?</span>')}</div>`:'';
 const pic=t=>t.pic?`<div class="pic">${t.pic}</div>`:'';
 const R={
- choice(t,st,rdy){let v=null,turned=false;st.innerHTML=(t.turn?`<button class="turn" id="tu" aria-label="Feld drehen">${t.pic}</button>`:pic(t))+big(t)+`<div class="ch">${t.opts.map((o,i)=>`<button data-i="${i}">${esc(o)}</button>`).join('')}</div>`;const bs=[...st.querySelectorAll('.ch button')];
+ choice(t,st,rdy){let v=null,turned=false;st.innerHTML=(t.turn?`<button class="turn" id="tu" aria-label="Feld drehen">${t.pic}</button>`:pic(t))+big(t)+`<div class="ch">${t.opts.map((o,i)=>`<button data-i="${i}">${t.draw?t.draw(o):esc(o)}</button>`).join('')}</div>`;const bs=[...st.querySelectorAll('.ch button')];
   if(t.turn)$('#tu').onclick=()=>{turned=!turned;$('#tu').classList.toggle('on',turned);snd.tap()};
   for(const b of bs)b.onclick=()=>{v=t.opts[b.dataset.i];bs.forEach(x=>x.classList.toggle('on',x===b));snd.tap();rdy(true)};
   return{check:()=>v===t.ans,again(){const b=st.querySelector('.on');b.classList.remove('on');b.classList.add('bad');b.disabled=true;v=null;rdy(false)},show(){bs.forEach((b,i)=>b.classList.toggle('on',t.opts[i]===t.ans))}}},
@@ -201,6 +209,10 @@ const R={
   for(const c of cs)drag(c,{zone:'.plate',tap(){if(c.parentNode===tr)ps[i++%t.k].append(c);else tr.append(c);up()},drop(e){(e?.closest('.plate')||tr).append(c);up()}});
   return{check:()=>ps.every(p=>p.children.length*t.k===t.n-(t.rest||0)),again(){},show(){tr.append(...cs);cs.slice(0,t.n-(t.rest||0)).forEach((c,i)=>fly(c,()=>ps[i%t.k].append(c)));up()}}},
  info(t,st){st.innerHTML=`<div class="info">${pic(t)}<p>${esc(t.text)}</p></div>`;return{info:true}},
+ mirror(t,st,rdy){const H=t.h,on=new Set(t.on),mine=new Set;st.innerHTML=`<div class="mir" style="--n:${H*2};--c:${COL[t.c]}">${Array.from({length:t.rows*H*2},(_,i)=>{const y=Math.floor(i/H/2),x=i%(H*2);return x<H?`<i class="${on.has(y+','+(H-1-x))?'lit':''}"></i>`:`<button data-m="${y},${x-H}" aria-label="Reihe ${y+1}, Feld ${x-H+1}" aria-pressed="false"></button>`}).join('')}<u></u></div>`;
+  const bs=[...st.querySelectorAll('[data-m]')],set=(b,v)=>{v?mine.add(b.dataset.m):mine.delete(b.dataset.m);b.classList.toggle('lit',v);b.setAttribute('aria-pressed',v)};
+  for(const b of bs)b.onclick=()=>{set(b,!mine.has(b.dataset.m));snd.soft(+b.dataset.m[0]*2+ +b.dataset.m[2]);pop(b);rdy(mine.size>0)};
+  return{check:()=>mine.size==on.size&&[...on].every(k=>mine.has(k)),again(){for(const b of bs)if(mine.has(b.dataset.m)&&!on.has(b.dataset.m)){set(b,false);shake(b)}rdy(mine.size>0)},show(){bs.forEach(b=>set(b,on.has(b.dataset.m)))}}},
  // Muscheln öffnen, dann rechnen
  groups(t,st,rdy){let n=0,sub;st.innerHTML=`<div class="shells">${Array.from({length:t.a},(_,i)=>`<button class="shell" data-g="${i}" aria-label="Muschel öffnen"><span class="pearls">${'<i class="pearl"></i>'.repeat(t.b)}</span>${SHELL}</button>`).join('')}</div><div class="eq long" id="run">&nbsp;</div><div id="gsub"></div>`;
   for(const b of st.querySelectorAll('.shell'))b.onclick=()=>{if(b.classList.contains('open'))return;b.classList.add('open');spark(b,8);snd.note(n);$('#run').textContent=Array(++n).fill(t.b).join(' + ');pop($('#run'));if(n==t.a){const g=$('#gsub');sub=R.pad({...t,q:''},g,rdy);enter(g)}};
@@ -234,9 +246,10 @@ function start(l,_=0,from){
  const seen=new Set,q=[];let bag=[];
  if(l.seq)for(const g of l.g){if(q.filter(t=>t.type!='info').length<N)q.push(tryGen([g],null,seen))}
  while(q.filter(t=>t.type!='info').length<N){if(!bag.length)bag=shuf(l.g.filter(g=>!g.info));const t=tryGen(bag,q.at(-1)?.type,seen);bag=bag.filter(g=>g!==t.g);q.push(t)}
- C={l,q,i:0,err:0,extra:0,right:0,lit:0,combo:0,fin:false,alt:l.id?altOf(l):.6};
+ const boss=l.id&&l===W[l.w].l[5]?FR[l.w]:null,dark=boss&&!S.done[l.id];if(dark)q.unshift({type:'info',q:'Da ist jemand im Dunkeln',text:'Ohne Sternenlicht findet dieses Tier nicht nach Hause. Acht Sterne, dann ist der Weg frei.',pic:`<div class="sil bigsil">${boss[2]}</div>`,sol:'',g:()=>0});
+ C={boss,dark,l,q,i:0,err:0,extra:0,right:0,lit:0,combo:0,fin:false,alt:l.id?altOf(l):.6};
  const o=$('#play');o.hidden=false;o.className='over lesson w'+(l.id?l.w:0);$('#app').inert=true;$('#app').classList.add('away');World.go(C.alt,1.1);World.zoom(1.14);
- o.innerHTML=`<div class="bar"><button class="ic" id="quit" aria-label="Runde beenden">${I.x}</button><div id="con" role="img" aria-label="Sternbild, 0 von 8 Sternen">${sky(l.id||'free',0)}</div><button class="ic" id="sp" aria-label="Vorlesen">${I.snd}</button></div><div class="mid"><div class="box"><p id="qt"></p><div id="stage"></div></div></div><div class="foot" id="foot"><div><div id="who" class="live"></div><section id="fb" role="status"></section><span id="fbtn"></span></div></div>`;
+ o.innerHTML=`<div class="bar"><button class="ic" id="quit" aria-label="Runde beenden">${I.x}</button><div id="con" role="img" aria-label="Sternbild, 0 von 8 Sternen">${sky(l.id||'free',0)}</div>${boss?`<div id="boss" class="${dark?'sil':''}">${boss[2]}</div>`:''}<button class="ic" id="sp" aria-label="Vorlesen">${I.snd}</button></div><div class="mid"><div class="box"><p id="qt"></p><div id="stage"></div></div></div><div class="foot" id="foot"><div><div id="who" class="live"></div><section id="fb" role="status"></section><span id="fbtn"></span></div></div>`;
  anim(o,[{opacity:0},{opacity:1}],500,'ease-out');anim($('#con'),[{opacity:0,scale:.5},{opacity:1,scale:1}],800,SPRING,{delay:200,fill:'backwards'});
  $('#who').innerHTML=me();anim($('#who'),[{translate:'-180px 40px'},{translate:'0 0'}],800,SPRING,{delay:250,fill:'backwards'});
  $('#quit').onclick=quit;$('#sp').onclick=()=>speak(C.t.q+' '+(C.t.text||'')+' '+(C.t.type=='pad'&&(C.t.big||'?')=='?'?'':C.t.top||C.t.big||''));task()}
@@ -245,7 +258,7 @@ function leave(){try{speechSynthesis.cancel()}catch{}C=null;$('#play').hidden=tr
 const mood=(m,a)=>{const w=$('#who');if(!w)return;w.innerHTML=me(m);if(a)act(w,a)};
 function task(){
  const t=C.t=C.q[C.i],st=$('#stage');C.tries=0;st.inert=false;$('.mid').scrollTop=0;$('#qt').textContent=t.q;$('#qt').className=t.type=='info'?'head':'';mood('happy');
- st.className='s-'+t.type+(t.pic||t.type=='groups'||t.type=='clock'||t.type=='field'?' duo':'');
+ st.className='s-'+t.type+(t.pic&&!String(t.pic).includes('patt')||t.type=='groups'||t.type=='clock'||t.type=='field'?' duo':'');
  C.R=R[t.type](t,st,v=>{const b=$('#chk');if(b)b.disabled=!v},ok=>{if(ok)good();else{note(false);C.err++;C.combo=0;light();sheet('ok','Alle Paare gefunden.','Ein paar Versuche mehr als nötig. Das wird.','Weiter',next)}});
  anim($('#qt'),[{opacity:0,translate:'0 18px'},{opacity:1,translate:'0 0'}],380,'ease-out');enter(st);ask()}
 function ask(){$('#foot').className='foot';$('#fb').innerHTML='';$('#fbtn').innerHTML=C.R.info?'<button class="go" id="chk">Ausprobieren</button>':C.R.auto?'':'<button class="go" id="chk" disabled>Prüfen</button>';if($('#chk'))$('#chk').onclick=C.R.info?()=>{snd.tap();next()}:check}
@@ -254,7 +267,7 @@ function note(ok){const k=C.t.g.sk||C.l.sk,s=S.skill[k]??={r:0,w:0};ok?s.r++:s.w
 // Ein Stern löst sich aus der Aufgabe und fliegt ins Sternbild
 function light(){
  if(C.lit>=N)return;const c=C,k=c.lit++,g=$(`#con .cs[data-k="${k}"]`),on=()=>{if(C!==c||!g.isConnected)return;g.classList.add('on');for(const e of document.querySelectorAll('#con .ln'))if(+e.dataset.a<c.lit&&+e.dataset.b<c.lit)e.classList.add('on');spark(g,10);snd.note(k+2)};$('#con').setAttribute('aria-label',`Sternbild, ${c.lit} von 8 Sternen`);
- World.go(c.alt+c.lit*.035,1.4);if(CALM)return on();
+ if(c.dark&&$('#boss')){$('#boss').classList.remove('sil');$('#boss').style.filter=`brightness(${.08+c.lit/N*.92}) saturate(${c.lit/N})`;anim($('#boss'),[{scale:1},{scale:1.14},{scale:1}],420,'ease-out')}World.go(c.alt+c.lit*.035,1.4);if(CALM)return on();
  const[x,y]=mitte($('#stage')),[X,Y]=mitte(g),e=document.createElement('i');e.className='comet';e.style.left=x+'px';e.style.top=y+'px';document.body.append(e);World.burst(x,y,20);
  const b=(X>x?-1:1)*120;e.animate(Array.from({length:13},(_,i)=>{const f=i/12,u=f*f*(3-2*f);return{transform:`translate(-50%,-50%) translate(${(X-x)*u+Math.sin(f*Math.PI)*b}px,${(Y-y)*u}px) scale(${1.5-f*.9}) rotate(${f*300}deg)`}}),{duration:640,easing:'linear'}).onfinish=()=>{e.remove();on()}}
 function good(){
@@ -268,12 +281,14 @@ function check(){
  sheet('no','So geht es:',C.t.sol,'Verstanden',next)}
 function next(){if(++C.i<C.q.length)task();else finish()}
 function finish(){
- const l=C.l,st=C.err<2?3:C.err<4?2:1,first=l.id&&!S.done[l.id],g=l.id?(first?10:4)+st*4+(l===W[l.w].l[5]&&first?20:0):C.right,was=l.id?current():null;
- if(l.id)S.done[l.id]=Math.max(st,S.done[l.id]||0);S.gems+=g;const d=today(),nd=!S.days.includes(d);if(nd)S.days.push(d);save();
+ const l=C.l,st=C.err<2?3:C.err<4?2:1,first=l.id&&!S.done[l.id],g=l.post?C.right+12:l.id?(first?10:4)+st*4+(l===W[l.w].l[5]&&first?20:0):C.right,was=l.id?current():null;
+ if(l.id)S.done[l.id]=Math.max(st,S.done[l.id]||0);S.gems+=g;const d=today(),nd=!S.days.includes(d);if(nd)S.days.push(d);if(l.post&&S.postDay!=d){S.postDay=d;S.post=Math.min(POST.length,S.post+1)}if(first&&C.boss)S.room.things.push(spot('fr'+l.w));save();
  if(first&&was===l)moved=l;const all=first&&ALL.every(x=>S.done[x.id]);C.fin=true;
- end(all?'Der Himmel ist wieder ganz':l.id?SB[l.id].n:l.n,l.id||'free',g,(all?'Alle 30 Sternbilder leuchten wieder. ':first?`Sternbild ${nDone()} von ${ALL.length} leuchtet wieder. `:'')+`${C.right} von ${N} gleich beim ersten Mal richtig.`+(nd&&S.days.length>1?` Heute ist dein ${S.days.length}. Tauchtag.`:''),l.id?st:0)}
-function end(h,id,g,p,st){const o=$('#play');o.hidden=false;o.className='over win';
- o.innerHTML=`<div>${id?`<div class="bigcon">${sky(id,8,'draw')}</div>`:''}<h2>${esc(h)}</h2>${st?lights(st):''}<p>${esc(p)}</p><div id="who" class="live">${me('yay')}</div><div class="gems">${pearl}<span>+ ${g}</span></div><button class="go" id="fin">Weiter</button></div>`;
+ if(l.post)return end('Post von weit weg',null,g,POST[S.post-1],0);
+ if(first&&C.boss&&!all)return end(`${C.boss[0]} ist frei!`,l.id,g,`Sternbild ${nDone()} von ${ALL.length} leuchtet wieder. ${C.boss[0]}, ${C.boss[1]}, zieht in deine Höhle ein.`,st,C.boss);
+ end(all?'Der Himmel ist wieder ganz':l.id?SB[l.id].n:l.n,l.id||'free',g,(all?`Alle ${ALL.length} Sternbilder leuchten wieder. `:first?`Sternbild ${nDone()} von ${ALL.length} leuchtet wieder. `:'')+`${C.right} von ${N} gleich beim ersten Mal richtig.`+(nd&&S.days.length>1?` Heute ist dein ${S.days.length}. Tauchtag.`:''),l.id?st:0)}
+function end(h,id,g,p,st,pal){const o=$('#play');o.hidden=false;o.className='over win'+(pal?' withpal':'')+(C?.l?.post?' letter':'');
+ o.innerHTML=`<div>${id?`<div class="bigcon">${sky(id,8,'draw')}</div>`:''}<h2>${esc(h)}</h2>${st?lights(st):''}<p>${esc(p)}</p><div id="who" class="live">${me('yay')}${pal?`<span class="palw">${pal[2]}</span>`:''}</div><div class="gems">${pearl}<span>+ ${g}</span></div><button class="go" id="fin">Weiter</button></div>`;
  $('#fin').onclick=()=>{const b=$('#who');World.burst(...mitte(b),30);leave()};$('#fin').focus();if(id)snd.melody(8);else snd.win();
  let i=0;for(const e of o.querySelectorAll('h2,.lights,p,#who,.gems,.go'))anim(e,[{opacity:0,translate:'0 30px'},{opacity:1,translate:'0 0'}],520,SPRING,{delay:(id?900:100)+i++*110,fill:'backwards'});
  if(!CALM)setTimeout(()=>{if(o.classList.contains('win')&&$('#who')){act($('#who'),'spin');World.burst(innerWidth/2,innerHeight*.35,60,undefined,420)}},id?1400:500)}
