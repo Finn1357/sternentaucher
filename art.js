@@ -18,7 +18,7 @@ function numi(l,mood='happy'){
  let fl='';for(let i=0;i<=96;i++){const a=i/96*Math.PI*2,q=70+4.5*Math.sin(a*14);fl+=(i?'L':'M')+(100+q*Math.cos(a)).toFixed(1)+' '+(128+q*1.02*Math.sin(a)).toFixed(1)}
  const body={ball:'M100 52C150 52 172 92 172 132 172 176 140 200 100 200 60 200 28 176 28 132 28 92 50 52 100 52Z',drop:'M100 40C116 70 168 96 168 144 168 182 138 200 100 200 62 200 32 182 32 144 32 96 84 70 100 40Z',block:'M64 54H136Q166 54 166 84V170Q166 200 136 200H64Q34 200 34 170V84Q34 54 64 54Z',fluff:fl+'Z'}[l.shape];
  const ears={
-  feel:`<g fill="none" stroke="${d}" stroke-width="7" stroke-linecap="round"><path d="M74 70Q62 40 44 32M126 70Q138 40 156 32"/></g><circle cx="42" cy="30" r="11" fill="#ffcb30"/><circle cx="158" cy="30" r="11" fill="#ffcb30"/>`,
+  feel:`<g fill="none" stroke="${d}" stroke-width="7" stroke-linecap="round"><path d="M74 70Q62 40 44 32M126 70Q138 40 156 32"/></g><circle cx="42" cy="30" r="11" fill="#ff4f81"/><circle cx="158" cy="30" r="11" fill="#ff4f81"/>`,
   cat:`<g fill="${c}" stroke="${c}" stroke-width="8" stroke-linejoin="round"><path d="M42 92 44 36 86 66ZM158 92 156 36 114 66Z"/></g><path d="M51 76 52 50 72 65ZM149 76 148 50 128 65Z" fill="#ffd0d8"/>`,
   bunny:`<g fill="${c}"><ellipse cx="66" cy="42" rx="16" ry="42" transform="rotate(-14 66 42)"/><ellipse cx="134" cy="42" rx="16" ry="42" transform="rotate(14 134 42)"/></g><g fill="#ffd0d8"><ellipse cx="65" cy="40" rx="7" ry="29" transform="rotate(-14 65 40)"/><ellipse cx="135" cy="40" rx="7" ry="29" transform="rotate(14 135 40)"/></g>`,
   fins:`<path d="M40 100Q2 92 4 62 24 66 32 76 28 56 38 48 60 62 62 82ZM160 100Q198 92 196 62 176 66 168 76 172 56 162 48 140 62 138 82Z" fill="${d}"/>`,
